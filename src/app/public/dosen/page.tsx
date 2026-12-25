@@ -57,7 +57,7 @@ export default function PublicDosenPage() {
   const paginatedDosen = filteredDosen.slice(startIndex, startIndex + itemsPerPage)
 
   return (
-    <div className="min-h-screen bg-gray-50/50 py-8 px-4 sm:px-6 text-black w-full flex flex-col justify-between">
+    <div className="min-h-screen bg-gray-50/50 py-8 px-4 sm:px-6 text-black w-full">
       <div>
         {/* Search Bar */}
         <div className="mb-8 text-center">
@@ -145,7 +145,7 @@ export default function PublicDosenPage() {
 
       {/* Kontrol Pagination (Hanya Tampil Jika Total Data > 0) */}
       {totalPages > 0 && (
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between border-t border-gray-200 pt-6 gap-4">
+        <div className="mt-5 flex flex-col items-center justify-center gap-3">
           <p className="text-xs text-gray-600">
             Menampilkan <span className="font-bold">{startIndex + 1}</span> -{' '}
             <span className="font-bold">

@@ -39,6 +39,14 @@ export default async function AdminLayout({
               Master Data
             </div>
 
+            {/* 🟢 Menu Baru: Master Fakultas */}
+            <Link
+              href="/admin/master/fakultas"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-200"
+            >
+              <span>🏛️</span> Fakultas
+            </Link>
+
             <Link
               href="/admin/dosen"
               className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-200"
@@ -65,17 +73,10 @@ export default async function AdminLayout({
             </div>
 
             <Link
-              href="/admin/pkm"
+              href="/admin/pkm-penelitian"
               className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-200"
             >
-              <span>🤝</span> Kegiatan PKM
-            </Link>
-
-            <Link
-              href="/admin/penelitian"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-200"
-            >
-              <span>🔬</span> Penelitian
+              <span>🔬</span> Penelitian & PKM
             </Link>
 
             <div className="pt-2 pb-1 px-3 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -83,7 +84,7 @@ export default async function AdminLayout({
             </div>
 
             <Link
-              href="/admin/manajemen-user"
+              href="/admin/users"
               className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-200"
             >
               <span>👥</span> Manajemen User
