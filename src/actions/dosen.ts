@@ -98,3 +98,16 @@ export async function deleteDosen(id: string) {
   revalidatePath('/admin/dosen')
   revalidatePath('/dosen')
 }
+
+export async function updateUrutanDosen(perubahan: { id: string; urutan: number }[]) {
+  const supabase = await createClient()
+
+  const hasil = await Promise.all(
+    perubahan.map(({ id, urutan }) => supabase.from('dosen').update({ urutan }).eq('id', id))
+  )
+
+  const gagal = hasil.find(({ error }) => error)
+  if (gagal?.error) throw new Error(gagal.error.message)
+
+  revalidatePath('/admin/dosen')
+}

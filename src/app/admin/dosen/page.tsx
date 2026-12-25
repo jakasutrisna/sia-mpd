@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
-import { addDosen, updateDosen, deleteDosen } from '@/src/actions/dosen'
+import { urutkanDosen } from '@/src/utils/urutkanDosen'
+import { addDosen, updateDosen, deleteDosen, updateUrutanDosen } from '@/src/actions/dosen'
 
 // Avatar Bawaan (SVG) jika foto belum diunggah
 const AvatarMale = () => (
@@ -26,11 +27,12 @@ export default function AdminDosenPage() {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [selectedDosen, setSelectedDosen] = useState<any | null>(null)
   const [isUploading, setIsUploading] = useState(false)
+  const [isSavingUrutan, setIsSavingUrutan] = useState(false)
   const supabase = createClient()
 
   const loadData = async () => {
-    const { data } = await supabase.from('dosen').select('*').order('created_at', { ascending: false })
-    if (data) setListDosen(data)
+    const { data } = await supabase.from('dosen').select('*').order('created_at', { ascending: true })
+    if (data) setListDosen(urutkanDosen(data))
   }
 
   useEffect(() => {
@@ -42,6 +44,28 @@ export default function AdminDosenPage() {
       await deleteDosen(id)
       loadData()
     }
+  }
+
+  // Pindahkan dosen ke posisi baru, lalu simpan nomor urut yang berubah
+  const pindahkan = async (dari: number, ke: number) => {
+    const susunan = [...listDosen]
+    const [dosen] = susunan.splice(dari, 1)
+    susunan.splice(ke, 0, dosen)
+
+    const perubahan = susunan
+      .map((item, index) => ({ id: item.id, lama: item.urutan, urutan: index + 1 }))
+      .filter((item) => item.lama !== item.urutan)
+      .map(({ id, urutan }) => ({ id, urutan }))
+
+    setListDosen(susunan.map((item, index) => ({ ...item, urutan: index + 1 })))
+    setIsSavingUrutan(true)
+    try {
+      await updateUrutanDosen(perubahan)
+    } catch {
+      alert('Urutan gagal disimpan. Silakan coba lagi.')
+    }
+    await loadData()
+    setIsSavingUrutan(false)
   }
 
   return (
@@ -56,12 +80,16 @@ export default function AdminDosenPage() {
         </button>
       </div>
 
+      <p className="text-sm text-gray-600">
+        Urutan di tabel ini sama dengan urutan di halaman publik. Ubah lewat kolom Urutan.
+      </p>
+
       {/* Tabel Data Dosen */}
       <div className="bg-white rounded-lg shadow overflow-x-auto">
         <table className="w-full border-collapse text-sm text-left">
           <thead className="bg-gray-100 border-b">
             <tr>
-              <th className="p-3 text-center w-12">No</th>
+              <th className="p-3 text-center">Urutan</th>
               <th className="p-3">Foto</th>
               <th className="p-3">Nama</th>
               <th className="p-3">Gender</th>
@@ -73,8 +101,38 @@ export default function AdminDosenPage() {
           <tbody className="divide-y divide-gray-200">
             {listDosen.map((dosen, index) => (
               <tr key={dosen.id}>
-                <td className="p-3 text-center font-medium text-gray-500">
-                  {index + 1}
+                <td className="p-3">
+                  <div className="flex items-center justify-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Naikkan ${dosen.nama}`}
+                      onClick={() => pindahkan(index, index - 1)}
+                      disabled={isSavingUrutan || index === 0}
+                      className="px-2 py-1 rounded border border-gray-300 text-xs hover:bg-gray-100 disabled:opacity-40"
+                    >
+                      ↑
+                    </button>
+                    <select
+                      aria-label={`Urutan ${dosen.nama}`}
+                      value={index}
+                      onChange={(e) => pindahkan(index, Number(e.target.value))}
+                      disabled={isSavingUrutan}
+                      className="border border-gray-300 rounded p-1 text-xs text-black bg-white"
+                    >
+                      {listDosen.map((item, posisi) => (
+                        <option key={item.id} value={posisi}>{posisi + 1}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      aria-label={`Turunkan ${dosen.nama}`}
+                      onClick={() => pindahkan(index, index + 1)}
+                      disabled={isSavingUrutan || index === listDosen.length - 1}
+                      className="px-2 py-1 rounded border border-gray-300 text-xs hover:bg-gray-100 disabled:opacity-40"
+                    >
+                      ↓
+                    </button>
+                  </div>
                 </td>
                 <td className="p-3">
                   {dosen.foto_url ? (

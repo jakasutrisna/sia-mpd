@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
+import { urutkanDosen } from '@/src/utils/urutkanDosen'
 
 // Avatar SVG Bawaan (Tanpa Perlu Upload File Asset Tambahan)
 const AvatarMale = () => (
@@ -30,10 +31,26 @@ export default function PublicDosenPage() {
 
   const supabase = createClient()
 
+  // Saat disematkan lewat iframe, kirim tinggi konten ke halaman induk.
+  // Yang diukur adalah isi, bukan pembungkus min-h-screen, supaya tinggi bisa mengecil lagi.
+  const kontenRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const konten = kontenRef.current
+    if (!konten || window.parent === window) return
+
+    const observer = new ResizeObserver(() => {
+      const height = Math.ceil(konten.getBoundingClientRect().height)
+      window.parent.postMessage({ type: 'tinggi-dosen', height }, '*')
+    })
+    observer.observe(konten)
+    return () => observer.disconnect()
+  }, [])
+
   useEffect(() => {
     const fetchData = async () => {
       const { data } = await supabase.from('dosen').select('*').order('created_at', { ascending: true })
-      if (data) setListDosen(data)
+      if (data) setListDosen(urutkanDosen(data))
     }
     fetchData()
   }, [])
@@ -57,7 +74,8 @@ export default function PublicDosenPage() {
   const paginatedDosen = filteredDosen.slice(startIndex, startIndex + itemsPerPage)
 
   return (
-    <div className="min-h-screen bg-gray-50/50 py-8 px-4 sm:px-6 text-black w-full">
+    <div className="min-h-screen bg-gray-50/50 text-black w-full">
+      <div ref={kontenRef} className="py-8 px-4 sm:px-6">
       <div>
         {/* Search Bar */}
         <div className="mb-8 text-center">
@@ -195,6 +213,7 @@ export default function PublicDosenPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }
