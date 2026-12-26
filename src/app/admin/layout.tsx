@@ -1,17 +1,19 @@
 import Link from 'next/link'
-import { createClient } from '@/src/utils/supabase/server'
 import { logout } from '@/src/actions/auth'
 import AutoLogout from '@/src/components/AutoLogout'
+import AksesDitolak from '@/src/components/AksesDitolak'
+import PeranProvider from '@/src/components/PeranProvider'
+import { bolehUbahData } from '@/src/utils/peran'
+import { ambilAkun } from '@/src/utils/peranServer'
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const supabase = await createClient()
-
-  // Ambil data profil user yang sedang terautentikasi
-  const { data: { user } } = await supabase.auth.getUser()
+  // Ambil akun yang sedang login beserta perannya
+  const { user, peran } = await ambilAkun()
+  const bolehUbah = bolehUbahData(peran)
 
   return (
     <div className="flex min-h-screen bg-gray-100 text-black">
@@ -27,6 +29,7 @@ export default async function AdminLayout({
           </div>
 
           {/* List Menu Navigasi */}
+          {peran && (
           <nav className="p-4 space-y-1 text-sm font-medium">
             <Link
               href="/admin"
@@ -79,6 +82,27 @@ export default async function AdminLayout({
               <span>🔬</span> Penelitian & PKM
             </Link>
 
+            {/* Menu khusus akun yang boleh mengubah data */}
+            {bolehUbah && (
+            <>
+            <div className="pt-2 pb-1 px-3 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              Publikasi
+            </div>
+
+            <Link
+              href="/admin/berita"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-200"
+            >
+              <span>📰</span> Berita
+            </Link>
+
+            <Link
+              href="/admin/testimoni"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-200"
+            >
+              <span>💬</span> Testimoni Alumni
+            </Link>
+
             <div className="pt-2 pb-1 px-3 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               Pengaturan
             </div>
@@ -89,7 +113,10 @@ export default async function AdminLayout({
             >
               <span>👥</span> Manajemen User
             </Link>
+            </>
+            )}
           </nav>
+          )}
         </div>
 
         {/* Footer Sidebar */}
@@ -117,6 +144,7 @@ export default async function AdminLayout({
                   {user?.email?.split('@')[0]}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">{user?.email}</p>
+                <p className="text-[11px] font-bold text-blue-700 mt-0.5">{peran ?? 'Belum punya role'}</p>
               </div>
             </div>
 
@@ -132,7 +160,15 @@ export default async function AdminLayout({
         </header>
 
         {/* ISI HALAMAN DINAMIS */}
-        <main className="flex-1 p-8 overflow-y-auto">{children}</main>
+        <main className="flex-1 p-8 overflow-y-auto">
+          {peran ? (
+            <PeranProvider peran={peran}>{children}</PeranProvider>
+          ) : (
+            <AksesDitolak judul="Akun belum punya role">
+              Login berhasil, tetapi akun ini belum diberi hak akses. Minta ADMIN menambahkan email Anda di menu Manajemen User.
+            </AksesDitolak>
+          )}
+        </main>
       </div>
     </div>
   )

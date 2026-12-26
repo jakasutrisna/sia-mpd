@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
+import { useBolehUbah } from '@/src/components/PeranProvider'
 import { urutkanDosen } from '@/src/utils/urutkanDosen'
 import { addDosen, updateDosen, deleteDosen, updateUrutanDosen } from '@/src/actions/dosen'
 
@@ -29,6 +30,7 @@ export default function AdminDosenPage() {
   const [isUploading, setIsUploading] = useState(false)
   const [isSavingUrutan, setIsSavingUrutan] = useState(false)
   const supabase = createClient()
+  const bolehUbah = useBolehUbah()
 
   const loadData = async () => {
     const { data } = await supabase.from('dosen').select('*').order('created_at', { ascending: true })
@@ -72,16 +74,18 @@ export default function AdminDosenPage() {
     <div className="p-8 max-w-7xl mx-auto space-y-6 text-black">
       <div className="flex justify-between items-center border-b pb-4">
         <h1 className="text-2xl font-bold">Admin Panel - Kelola Data Dosen</h1>
-        <button
-          onClick={() => setIsAddOpen(true)}
-          className="bg-blue-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-blue-700 shadow"
-        >
-          + Tambah Dosen Baru
-        </button>
+        {bolehUbah && (
+          <button
+            onClick={() => setIsAddOpen(true)}
+            className="bg-blue-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-blue-700 shadow"
+          >
+            + Tambah Dosen Baru
+          </button>
+        )}
       </div>
 
       <p className="text-sm text-gray-600">
-        Urutan di tabel ini sama dengan urutan di halaman publik. Ubah lewat kolom Urutan.
+        Urutan di tabel ini sama dengan urutan di halaman publik.{bolehUbah && ' Ubah lewat kolom Urutan.'}
       </p>
 
       {/* Tabel Data Dosen */}
@@ -95,13 +99,16 @@ export default function AdminDosenPage() {
               <th className="p-3">Gender</th>
               <th className="p-3">NIDOS / NIP</th>
               <th className="p-3">NIDN / NUPTK</th>
-              <th className="p-3 text-center">Aksi</th>
+              {bolehUbah && <th className="p-3 text-center">Aksi</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {listDosen.map((dosen, index) => (
               <tr key={dosen.id}>
                 <td className="p-3">
+                  {!bolehUbah ? (
+                    <div className="text-center">{index + 1}</div>
+                  ) : (
                   <div className="flex items-center justify-center gap-1">
                     <button
                       type="button"
@@ -133,6 +140,7 @@ export default function AdminDosenPage() {
                       ↓
                     </button>
                   </div>
+                  )}
                 </td>
                 <td className="p-3">
                   {dosen.foto_url ? (
@@ -157,6 +165,7 @@ export default function AdminDosenPage() {
                 </td>
                 <td className="p-3 font-medium text-gray-700">{dosen.nip || '-'}</td>
                   <td className="p-3 font-medium text-gray-700">{dosen.nidn || '-'}</td> 
+                  {bolehUbah && (
                   <td className="p-3 text-center space-x-2">
                   <button
                     onClick={() => setSelectedDosen(dosen)}
@@ -171,6 +180,7 @@ export default function AdminDosenPage() {
                     Hapus
                   </button>
                 </td>
+                  )}
               </tr>
             ))}
           </tbody>

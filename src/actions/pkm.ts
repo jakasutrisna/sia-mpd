@@ -1,9 +1,11 @@
 'use server'
 
 import { createClient } from '@/src/utils/supabase/server'
+import { wajibBolehUbah } from '@/src/utils/peranServer'
 import { revalidatePath } from 'next/cache'
 
 export async function addPenelitianPkm(formData: FormData) {
+  await wajibBolehUbah()
   const supabase = await createClient()
 
   const tipe = formData.get('tipe') as string
@@ -16,5 +18,5 @@ export async function addPenelitianPkm(formData: FormData) {
     .insert([{ tipe, judul, tahun, dosen_id }])
 
   if (error) throw new Error(error.message)
-  revalidatePath('/pkm-penelitian')
+  revalidatePath('/admin/pkm-penelitian')
 }

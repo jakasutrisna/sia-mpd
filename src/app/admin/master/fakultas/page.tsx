@@ -15,7 +15,7 @@ export default async function FakultasPage() {
       <div>
         <h1 className="text-2xl font-bold text-black">Master Data Fakultas</h1>
         <p className="text-sm text-gray-600">
-          Kelola data fakultas dan unit pengelola program studi (UPPS).
+          Data fakultas dan unit pengelola program studi (UPPS).
         </p>
       </div>
 

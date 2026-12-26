@@ -1,8 +1,11 @@
 import { createClient } from '@/src/utils/supabase/server'
+import { bolehUbahData } from '@/src/utils/peran'
+import { ambilAkun } from '@/src/utils/peranServer'
 import { addPenelitianPkm } from '@/src/actions/pkm'
 
 export default async function PkmPenelitianPage() {
   const supabase = await createClient()
+  const bolehUbah = bolehUbahData((await ambilAkun()).peran)
 
   // Get data PKM/Penelitian sekaligus JOIN dengan data nama Dosen
   const { data: listPkm } = await supabase
@@ -22,6 +25,7 @@ export default async function PkmPenelitianPage() {
     <div className="p-8 max-w-4xl mx-auto space-y-6">
       <h1 className="text-2xl font-bold">Data Penelitian & PKM</h1>
 
+      {bolehUbah && (
       <form action={addPenelitianPkm} className="grid grid-cols-2 gap-4 bg-white p-4 shadow rounded">
         <select name="tipe" className="border p-2 rounded" required>
           <option value="PENELITIAN">Penelitian</option>
@@ -42,6 +46,7 @@ export default async function PkmPenelitianPage() {
           Simpan Data
         </button>
       </form>
+      )}
 
       <table className="w-full border-collapse bg-white shadow rounded">
         <thead className="bg-gray-100 border-b">

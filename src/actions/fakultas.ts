@@ -1,10 +1,12 @@
 'use server'
 
 import { createClient } from '@/src/utils/supabase/server'
+import { wajibBolehUbah } from '@/src/utils/peranServer'
 import { revalidatePath } from 'next/cache'
 
 // 1. Tambah Fakultas
 export async function addFakultas(formData: FormData) {
+  await wajibBolehUbah()
   const supabase = await createClient()
 
   const kode = (formData.get('kode') as string).toUpperCase().trim()
@@ -23,6 +25,7 @@ export async function addFakultas(formData: FormData) {
 
 // 2. Update Fakultas
 export async function updateFakultas(formData: FormData) {
+  await wajibBolehUbah()
   const supabase = await createClient()
 
   const id = formData.get('id') as string
@@ -43,6 +46,7 @@ export async function updateFakultas(formData: FormData) {
 
 // 3. Hapus Fakultas
 export async function deleteFakultas(id: string) {
+  await wajibBolehUbah()
   const supabase = await createClient()
 
   const { error } = await supabase

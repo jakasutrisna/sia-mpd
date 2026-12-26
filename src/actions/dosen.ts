@@ -1,9 +1,11 @@
 'use server'
 
 import { createClient } from '@/src/utils/supabase/server'
+import { wajibBolehUbah } from '@/src/utils/peranServer'
 import { revalidatePath } from 'next/cache'
 
 export async function addDosen(formData: FormData) {
+  await wajibBolehUbah()
   const supabase = await createClient()
 
   const nip = formData.get('nip') as string
@@ -45,6 +47,7 @@ export async function addDosen(formData: FormData) {
 }
 
 export async function updateDosen(formData: FormData) {
+  await wajibBolehUbah()
   const supabase = await createClient()
 
   const id = formData.get('id') as string
@@ -89,6 +92,7 @@ export async function updateDosen(formData: FormData) {
 }
 
 export async function deleteDosen(id: string) {
+  await wajibBolehUbah()
   const supabase = await createClient()
 
   const { error } = await supabase.from('dosen').delete().eq('id', id)
@@ -100,6 +104,7 @@ export async function deleteDosen(id: string) {
 }
 
 export async function updateUrutanDosen(perubahan: { id: string; urutan: number }[]) {
+  await wajibBolehUbah()
   const supabase = await createClient()
 
   const hasil = await Promise.all(

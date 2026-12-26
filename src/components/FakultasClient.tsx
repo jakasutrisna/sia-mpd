@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useBolehUbah } from '@/src/components/PeranProvider'
 import { addFakultas, updateFakultas, deleteFakultas } from '@/src/actions/fakultas'
 
 interface Fakultas {
@@ -12,6 +13,7 @@ interface Fakultas {
 
 export default function FakultasClient({ listFakultas }: { listFakultas: Fakultas[] }) {
   const [editingFakultas, setEditingFakultas] = useState<Fakultas | null>(null)
+  const bolehUbah = useBolehUbah()
   const [isDeleting, setIsDeleting] = useState<string | null>(null)
 
   const handleEditSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -32,6 +34,7 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
   return (
     <div className="space-y-6 text-black">
       {/* Form Tambah Fakultas */}
+      {bolehUbah && (
       <div className="bg-white p-6 shadow rounded-lg border border-gray-200">
         <h2 className="text-lg font-bold mb-4 text-black">Tambah Fakultas Baru</h2>
         <form action={addFakultas} className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -63,6 +66,7 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
           </div>
         </form>
       </div>
+      )}
 
       {/* Tabel Data Fakultas */}
       <div className="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
@@ -72,13 +76,13 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
               <th className="p-3 text-black font-bold w-16 text-center">No</th>
               <th className="p-3 text-black font-bold w-32">Kode</th>
               <th className="p-3 text-black font-bold">Nama Fakultas</th>
-              <th className="p-3 text-black font-bold text-center w-40">Aksi</th>
+              {bolehUbah && <th className="p-3 text-black font-bold text-center w-40">Aksi</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {listFakultas.length === 0 ? (
               <tr>
-                <td colSpan={4} className="p-4 text-center text-gray-500">
+                <td colSpan={bolehUbah ? 4 : 3} className="p-4 text-center text-gray-500">
                   Belum ada data fakultas.
                 </td>
               </tr>
@@ -88,6 +92,7 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
                   <td className="p-3 text-center text-black font-medium">{index + 1}</td>
                   <td className="p-3 font-semibold text-black">{item.kode}</td>
                   <td className="p-3 text-black font-medium">{item.nama}</td>
+                  {bolehUbah && (
                   <td className="p-3 text-center space-x-2">
                     <button
                       onClick={() => setEditingFakultas(item)}
@@ -103,6 +108,7 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
                       {isDeleting === item.id ? '...' : 'Hapus'}
                     </button>
                   </td>
+                  )}
                 </tr>
               ))
             )}

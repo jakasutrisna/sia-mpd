@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from 'react'
-import { logout } from '@/src/actions/auth'
+import { logoutSesiBerakhir } from '@/src/actions/auth'
 
 interface AutoLogoutProps {
   timeoutMinutes?: number // Waktu idle dalam menit
@@ -17,7 +17,7 @@ export default function AutoLogout({ timeoutMinutes = 15 }: AutoLogoutProps) {
 
     timerRef.current = setTimeout(() => {
       alert('Sesi Anda telah berakhir karena tidak ada aktivitas. Silakan login kembali.')
-      logout()
+      logoutSesiBerakhir()
     }, timeoutMs)
   }
 

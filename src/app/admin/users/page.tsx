@@ -2,12 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
-import { createUser, deleteUser } from '@/src/actions/users'
+import { SEMUA_PERAN, type Peran } from '@/src/utils/peran'
+import { createUser, deleteUser, updateRole } from '@/src/actions/users'
 
 export default function AdminUsersPage() {
   const [listUsers, setListUsers] = useState<any[]>([])
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [idSaya, setIdSaya] = useState<string | null>(null)
   const supabase = createClient()
 
   const loadData = async () => {
@@ -25,17 +27,22 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     loadData()
+    supabase.auth.getUser().then(({ data }) => setIdSaya(data.user?.id ?? null))
   }, [])
 
   const handleDelete = async (id: string) => {
-    if (confirm('Apakah Anda yakin ingin menghapus user ini?')) {
-      try {
-        await deleteUser(id)
-        loadData()
-      } catch (err: any) {
-        alert(err.message)
-      }
+    if (confirm('Cabut akses user ini? Akunnya masih bisa login, tetapi tidak bisa membuka data apa pun di panel.')) {
+      const { error } = await deleteUser(id)
+      if (error) alert(error)
+      loadData()
     }
+  }
+
+  const handleRole = async (id: string, nama: string, role: Peran) => {
+    if (!confirm(`Ganti role ${nama} menjadi ${role}?`)) return
+    const { error } = await updateRole(id, role)
+    if (error) alert(error)
+    loadData()
   }
 
   return (
@@ -73,6 +80,17 @@ export default function AdminUsersPage() {
                   <td className="p-3 font-semibold text-black">{user.nama}</td>
                   <td className="p-3 text-gray-700">{user.email}</td>
                   <td className="p-3 text-center">
+                    {user.id !== idSaya ? (
+                      <select
+                        aria-label={`Role ${user.nama}`}
+                        value={user.role ?? ''}
+                        onChange={(e) => handleRole(user.id, user.nama, e.target.value as Peran)}
+                        className="border border-gray-300 rounded p-1 text-xs font-bold text-black bg-white"
+                      >
+                        {!user.role && <option value="" disabled>Belum ada</option>}
+                        {SEMUA_PERAN.map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    ) : (
                     <span className={`px-2 py-1 rounded text-xs font-bold ${
                       user.role === 'ADMIN' 
                         ? 'bg-red-100 text-red-700' 
@@ -82,14 +100,19 @@ export default function AdminUsersPage() {
                     }`}>
                       {user.role}
                     </span>
+                    )}
                   </td>
                   <td className="p-3 text-center">
+                    {user.id === idSaya ? (
+                      <span className="text-xs text-gray-500">Akun Anda</span>
+                    ) : (
                     <button 
                       onClick={() => handleDelete(user.id)} 
                       className="bg-rose-600 text-white px-3 py-1 rounded text-xs font-semibold hover:bg-rose-700"
                     >
                       Hapus
                     </button>
+                    )}
                   </td>
                 </tr>
               ))
@@ -110,9 +133,11 @@ export default function AdminUsersPage() {
             <form action={async (formData) => {
               setIsSubmitting(true)
               try {
-                await createUser(formData)
+                const { error, info } = await createUser(formData)
+                if (error) return alert(error)
                 setIsAddOpen(false)
                 loadData()
+                if (info) alert(info)
               } catch (err: any) {
                 alert(err.message)
               } finally {
@@ -134,9 +159,9 @@ export default function AdminUsersPage() {
               <div>
                 <label className="text-xs font-bold text-gray-600 block mb-1">Role / Hak Akses</label>
                 <select name="role" className="w-full border p-2 rounded text-black bg-white">
-                  <option value="DOSEN">DOSEN</option>
-                  <option value="OPERATOR">OPERATOR</option>
-                  <option value="ADMIN">ADMIN</option>
+                  <option value="DOSEN">DOSEN (hanya melihat)</option>
+                  <option value="OPERATOR">OPERATOR (hanya melihat)</option>
+                  <option value="ADMIN">ADMIN (bisa mengubah semua)</option>
                 </select>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t">
