@@ -17,12 +17,19 @@ export const metadata: Metadata = {
   description: "Direktori dosen dan pengelolaan data akademik.",
 };
 
+// Dijalankan sebelum halaman tampil, supaya menu tidak sempat berkedip di dalam iframe.
+const TANDAI_DISEMATKAN = "if(window.self!==window.top)document.documentElement.dataset.disematkan=''";
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TANDAI_DISEMATKAN }} />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

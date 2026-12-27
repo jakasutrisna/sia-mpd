@@ -6,7 +6,7 @@ import { kecilkanFoto } from '@/src/utils/kecilkanFoto'
 import { BUCKET_FOTO_TESTIMONI, MAKS_ISI_TESTIMONI } from '@/src/utils/testimoni'
 
 const LABEL = 'block text-sm font-semibold text-slate-800 mb-1'
-const INPUT = 'w-full min-h-11 rounded-lg border border-slate-400 bg-white px-3 py-2 text-base text-black focus-visible:outline-2 focus-visible:outline-blue-700'
+const INPUT = 'w-full min-h-11 rounded-[20px] border border-slate-400 bg-[#f7f7f7] px-4 py-2 text-base text-black focus-visible:outline-2 focus-visible:outline-ungu'
 const GAGAL_KIRIM = 'Testimoni gagal dikirim. Periksa koneksi internet, lalu coba lagi. Isian Anda masih tersimpan di halaman ini.'
 
 export default function FormTestimoni({ tahunIni }: { tahunIni: number }) {
@@ -78,7 +78,7 @@ export default function FormTestimoni({ tahunIni }: { tahunIni: number }) {
 
   if (terkirim) {
     return (
-      <div role="status" className="mt-8 rounded-xl border border-emerald-300 bg-emerald-50 p-6">
+      <div role="status" className="rounded-[20px] border border-emerald-300 bg-emerald-50 p-6 sm:p-10">
         <h2 className="text-xl font-bold text-emerald-900">Terima kasih, testimoni Anda sudah terkirim</h2>
         <p className="mt-2 text-emerald-900">Testimoni akan tampil di halaman Testimoni Alumni setelah disetujui admin.</p>
       </div>
@@ -86,7 +86,7 @@ export default function FormTestimoni({ tahunIni }: { tahunIni: number }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+    <form onSubmit={handleSubmit} className="space-y-6 rounded-[20px] bg-white p-6 sm:p-10">
       <div>
         <label htmlFor="foto" className={LABEL}>Foto</label>
         <div className="flex items-center gap-4">
@@ -104,7 +104,7 @@ export default function FormTestimoni({ tahunIni }: { tahunIni: number }) {
               required
               onChange={pilihFoto}
               aria-describedby="petunjuk-foto"
-              className="w-full text-sm text-slate-600 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
+              className="w-full text-sm text-slate-600 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-ungu/10 file:px-4 file:font-semibold file:text-ungu hover:file:bg-ungu/20"
             />
             <p id="petunjuk-foto" className="mt-1 text-sm text-slate-600">
               {proses === 'foto' ? 'Menyiapkan foto...' : 'Pilih foto dengan wajah terlihat jelas. Foto dipotong otomatis.'}
@@ -151,7 +151,7 @@ export default function FormTestimoni({ tahunIni }: { tahunIni: number }) {
       </div>
 
       <label className="flex items-start gap-3 text-sm leading-relaxed text-slate-800">
-        <input type="checkbox" required className="mt-1 size-4 shrink-0" />
+        <input type="checkbox" required className="mt-1 size-4 shrink-0 accent-ungu" />
         Saya setuju foto, nama, pekerjaan, dan testimoni ini ditampilkan di website.
       </label>
 
@@ -160,7 +160,7 @@ export default function FormTestimoni({ tahunIni }: { tahunIni: number }) {
       <button
         type="submit"
         disabled={proses !== ''}
-        className="min-h-12 w-full rounded-lg bg-blue-700 px-6 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:bg-slate-500 sm:w-auto"
+        className="min-h-12 w-full rounded-full tombol-ungu px-8 text-sm font-medium text-white uppercase hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ungu disabled:bg-slate-500 disabled:bg-none sm:w-auto"
       >
         {proses === 'kirim' ? 'Mengirim...' : 'Kirim testimoni'}
       </button>

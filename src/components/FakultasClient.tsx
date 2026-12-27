@@ -4,14 +4,59 @@ import { useState } from 'react'
 import { useBolehUbah } from '@/src/components/PeranProvider'
 import { addFakultas, updateFakultas, deleteFakultas } from '@/src/actions/fakultas'
 
-interface Fakultas {
+export interface Fakultas {
   id: string
   kode: string
   nama: string
-  created_at: string
+  jabatan_pimpinan: 'DEKAN' | 'DIREKTUR'
+  pimpinan_id: string | null
+  pimpinan: { nama: string } | null
 }
 
-export default function FakultasClient({ listFakultas }: { listFakultas: Fakultas[] }) {
+interface Dosen {
+  id: string
+  nama: string
+}
+
+// Isian pimpinan yang sama dipakai di form tambah dan form edit
+function IsianPimpinan({ fakultas, listDosen }: { fakultas?: Fakultas; listDosen: Dosen[] }) {
+  return (
+    <>
+      <label className="block">
+        <span className="block text-xs font-bold mb-1 text-black">Jabatan Pimpinan</span>
+        <select
+          name="jabatan_pimpinan"
+          defaultValue={fakultas?.jabatan_pimpinan ?? 'DEKAN'}
+          className="w-full border border-gray-300 p-2 rounded text-black bg-white"
+        >
+          <option value="DEKAN">Dekan (jenjang S1)</option>
+          <option value="DIREKTUR">Direktur (S2/pascasarjana)</option>
+        </select>
+      </label>
+      <label className="block">
+        <span className="block text-xs font-bold mb-1 text-black">Nama Pimpinan</span>
+        <select
+          name="pimpinan_id"
+          defaultValue={fakultas?.pimpinan_id ?? ''}
+          className="w-full border border-gray-300 p-2 rounded text-black bg-white"
+        >
+          <option value="">Belum ditentukan</option>
+          {listDosen.map((dosen) => (
+            <option key={dosen.id} value={dosen.id}>{dosen.nama}</option>
+          ))}
+        </select>
+      </label>
+    </>
+  )
+}
+
+export default function FakultasClient({
+  listFakultas,
+  listDosen,
+}: {
+  listFakultas: Fakultas[]
+  listDosen: Dosen[]
+}) {
   const [editingFakultas, setEditingFakultas] = useState<Fakultas | null>(null)
   const bolehUbah = useBolehUbah()
   const [isDeleting, setIsDeleting] = useState<string | null>(null)
@@ -26,7 +71,8 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
   const handleDelete = async (id: string) => {
     if (confirm('Apakah Anda yakin ingin menghapus fakultas ini?')) {
       setIsDeleting(id)
-      await deleteFakultas(id)
+      const { error } = await deleteFakultas(id)
+      if (error) alert(error)
       setIsDeleting(null)
     }
   }
@@ -56,6 +102,7 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
               className="w-full border border-gray-300 p-2 rounded text-black bg-white placeholder:text-gray-400"
             />
           </div>
+          <IsianPimpinan listDosen={listDosen} />
           <div className="flex items-end">
             <button
               type="submit"
@@ -76,13 +123,14 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
               <th className="p-3 text-black font-bold w-16 text-center">No</th>
               <th className="p-3 text-black font-bold w-32">Kode</th>
               <th className="p-3 text-black font-bold">Nama Fakultas</th>
+              <th className="p-3 text-black font-bold">Pimpinan</th>
               {bolehUbah && <th className="p-3 text-black font-bold text-center w-40">Aksi</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {listFakultas.length === 0 ? (
               <tr>
-                <td colSpan={bolehUbah ? 4 : 3} className="p-4 text-center text-gray-500">
+                <td colSpan={bolehUbah ? 5 : 4} className="p-4 text-center text-gray-500">
                   Belum ada data fakultas.
                 </td>
               </tr>
@@ -92,6 +140,12 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
                   <td className="p-3 text-center text-black font-medium">{index + 1}</td>
                   <td className="p-3 font-semibold text-black">{item.kode}</td>
                   <td className="p-3 text-black font-medium">{item.nama}</td>
+                  <td className="p-3 text-black">
+                    <span className="block text-xs font-semibold text-gray-600">
+                      {item.jabatan_pimpinan === 'DIREKTUR' ? 'Direktur' : 'Dekan'}
+                    </span>
+                    {item.pimpinan?.nama ?? <span className="text-gray-500">Belum ditentukan</span>}
+                  </td>
                   {bolehUbah && (
                   <td className="p-3 text-center space-x-2">
                     <button
@@ -143,6 +197,8 @@ export default function FakultasClient({ listFakultas }: { listFakultas: Fakulta
                   className="w-full border border-gray-300 p-2 rounded text-black bg-white"
                 />
               </div>
+
+              <IsianPimpinan fakultas={editingFakultas} listDosen={listDosen} />
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

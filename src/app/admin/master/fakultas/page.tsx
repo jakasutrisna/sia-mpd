@@ -1,14 +1,19 @@
 import { createClient } from '@/src/utils/supabase/server'
-import FakultasClient from '@/src/components/FakultasClient'
+import FakultasClient, { type Fakultas } from '@/src/components/FakultasClient'
 
 export default async function FakultasPage() {
   const supabase = await createClient()
 
-  // Ambil data fakultas diurutkan dari kode terbaru
-  const { data: listFakultas } = await supabase
-    .from('master_fakultas')
-    .select('*')
-    .order('kode', { ascending: true })
+  const [fakultas, dosen] = await Promise.all([
+    supabase
+      .from('master_fakultas')
+      .select('id, kode, nama, jabatan_pimpinan, pimpinan_id, pimpinan:dosen(nama)')
+      .order('kode', { ascending: true })
+      .overrideTypes<Fakultas[], { merge: false }>(),
+    supabase.from('dosen').select('id, nama').order('nama', { ascending: true }),
+  ])
+
+  const error = fakultas.error ?? dosen.error
 
   return (
     <div className="p-8 max-w-5xl mx-auto space-y-6 text-black">
@@ -19,7 +24,13 @@ export default async function FakultasPage() {
         </p>
       </div>
 
-      <FakultasClient listFakultas={listFakultas || []} />
+      {error ? (
+        <p className="bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-lg text-sm">
+          Data fakultas gagal dibaca: {error.message}
+        </p>
+      ) : (
+        <FakultasClient listFakultas={fakultas.data || []} listDosen={dosen.data || []} />
+      )}
     </div>
   )
 }

@@ -3,14 +3,16 @@ import type { Testimoni } from '@/src/utils/testimoni'
 export default function KartuTestimoni({
   testimoni,
   foto,
+  className = 'rounded-xl border border-gray-200 p-5 shadow-sm sm:p-6',
   children,
 }: {
   testimoni: Testimoni
   foto?: string
+  className?: string
   children?: React.ReactNode
 }) {
   return (
-    <article className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+    <article className={`bg-white ${className}`}>
       <div className="flex items-center gap-4">
         {foto ? (
           // eslint-disable-next-line @next/next/no-img-element

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createClient } from '@/src/utils/supabase/server'
+import KartuBerita, { KOLOM_KARTU, type BeritaKartu } from '@/src/components/KartuBerita'
+import KepalaHalaman from '@/src/components/KepalaHalaman'
 import SampingBerita from '@/src/components/SampingBerita'
-import { teksIsi } from '@/src/utils/isiBerita'
-import { formatTanggal, hariIniWIB, urlGambar, type Berita } from '@/src/utils/berita'
+import { hariIniWIB } from '@/src/utils/berita'
 
 export const metadata: Metadata = {
   title: 'Berita | SI-AKADEMIK',
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 }
 
 const PER_HALAMAN = 8
-const FOKUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700'
+const FOKUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jingga'
 
 function alamat(kategori: string, halaman = 1) {
   const query = new URLSearchParams()
@@ -34,7 +35,7 @@ export default async function PublicBeritaPage({
   // Saring juga di sini: pengelola yang sedang login boleh membaca draft lewat aturan database.
   let query = supabase
     .from('berita')
-    .select('id, slug, judul, kategori, ringkasan, isi, gambar_path, tanggal_publikasi')
+    .select(KOLOM_KARTU)
     .eq('status', 'PUBLISH')
     .lte('tanggal_publikasi', hariIni)
   if (kategori) query = query.eq('kategori', kategori)
@@ -48,23 +49,22 @@ export default async function PublicBeritaPage({
       .range(awal, awal + PER_HALAMAN),
     supabase.from('berita').select('kategori').eq('status', 'PUBLISH').lte('tanggal_publikasi', hariIni),
   ])
-  const listBerita = ((data ?? []) as Berita[]).slice(0, PER_HALAMAN)
+  const listBerita = ((data ?? []) as BeritaKartu[]).slice(0, PER_HALAMAN)
   const adaBerikutnya = (data?.length ?? 0) > PER_HALAMAN
   const listKategori = [...new Set((terpakai ?? []).map((b) => b.kategori as string))].sort((a, b) => a.localeCompare(b, 'id'))
 
   return (
-    <main className="flex-1 bg-white font-[family-name:var(--font-geist-sans)] text-slate-900">
-      <div className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8">
-        <h1 className="text-4xl font-bold tracking-tight">Berita</h1>
-
+    <main className="latar-pola flex-1">
+      <KepalaHalaman judul="Berita">Berita dan pengumuman terbaru.</KepalaHalaman>
+      <div className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
         {listKategori.length > 1 && (
-          <nav aria-label="Kategori berita" className="mt-6 flex flex-wrap gap-2 text-sm font-medium lg:hidden">
+          <nav aria-label="Kategori berita" className="mb-10 flex flex-wrap justify-center gap-2 lg:hidden">
             {['', ...listKategori].map((nama) => (
               <Link
                 key={nama}
                 href={alamat(nama)}
                 aria-current={nama === kategori ? 'page' : undefined}
-                className={`flex min-h-11 items-center rounded-lg border border-slate-300 px-4 hover:bg-slate-100 aria-[current=page]:border-blue-950 aria-[current=page]:bg-blue-950 aria-[current=page]:text-white ${FOKUS}`}
+                className={`flex min-h-11 items-center rounded-full bg-white px-6 text-[13px] font-semibold text-ungu uppercase hover:tombol-ungu hover:text-white aria-[current=page]:tombol-ungu aria-[current=page]:text-white ${FOKUS}`}
               >
                 {nama || 'Semua'}
               </Link>
@@ -72,46 +72,27 @@ export default async function PublicBeritaPage({
           </nav>
         )}
 
-        <div className="mt-10 grid gap-14 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-16">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0">
             {listBerita.length > 0 ? (
-              <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2">
+              <ul className="grid gap-8 sm:grid-cols-2">
                 {listBerita.map((berita) => (
-                  <li key={berita.id}>
-                    <Link href={`/public/berita/${berita.slug}`} className={`group block ${FOKUS}`}>
-                      {berita.gambar_path && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={urlGambar(berita.gambar_path)}
-                          alt=""
-                          loading="lazy"
-                          className="mb-4 aspect-video w-full rounded-xl bg-slate-100 object-cover"
-                        />
-                      )}
-                      <p className="text-sm text-slate-600">
-                        <span className="font-semibold text-blue-700">{berita.kategori}</span>
-                        {', '}
-                        <time dateTime={berita.tanggal_publikasi}>{formatTanggal(berita.tanggal_publikasi)}</time>
-                      </p>
-                      <h2 className="mt-2 text-xl font-bold leading-snug text-balance wrap-anywhere group-hover:underline">{berita.judul}</h2>
-                      <p className="mt-2 line-clamp-3 leading-relaxed text-slate-600 wrap-anywhere">{berita.ringkasan || teksIsi(berita.isi).slice(0, 300)}</p>
-                    </Link>
-                  </li>
+                  <li key={berita.id}><KartuBerita berita={berita} /></li>
                 ))}
               </ul>
             ) : (
-              <p className="text-slate-600">
+              <p className="text-center text-white">
                 {error ? 'Berita belum bisa dimuat. Silakan coba lagi nanti.' : 'Belum ada berita di sini.'}
               </p>
             )}
 
             {(halaman > 1 || adaBerikutnya) && (
-              <nav aria-label="Halaman berita" className="mt-12 flex justify-between text-sm font-semibold text-blue-700">
+              <nav aria-label="Halaman berita" className="mt-10 flex justify-between">
                 {halaman > 1 ? (
-                  <Link href={alamat(kategori, halaman - 1)} className={`flex min-h-11 items-center hover:underline ${FOKUS}`}>Berita lebih baru</Link>
+                  <Link href={alamat(kategori, halaman - 1)} className={`flex min-h-11 items-center rounded-full bg-white px-6 text-[13px] font-semibold text-ungu uppercase hover:tombol-ungu hover:text-white ${FOKUS}`}>Berita lebih baru</Link>
                 ) : <span />}
                 {adaBerikutnya && (
-                  <Link href={alamat(kategori, halaman + 1)} className={`flex min-h-11 items-center hover:underline ${FOKUS}`}>Berita lebih lama</Link>
+                  <Link href={alamat(kategori, halaman + 1)} className={`flex min-h-11 items-center rounded-full bg-white px-6 text-[13px] font-semibold text-ungu uppercase hover:tombol-ungu hover:text-white ${FOKUS}`}>Berita lebih lama</Link>
                 )}
               </nav>
             )}

@@ -1,10 +1,5 @@
-import MenuPublik from '@/src/components/MenuPublik'
+import KerangkaPublik from '@/src/components/KerangkaPublik'
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <MenuPublik />
-      {children}
-    </>
-  )
+  return <KerangkaPublik>{children}</KerangkaPublik>
 }

@@ -3,8 +3,9 @@ import { createClient } from '@/src/utils/supabase/server'
 import { formatTanggal, hariIniWIB, urlGambar, type Berita } from '@/src/utils/berita'
 
 const JUMLAH = 5
-const JUDUL = 'border-b-2 border-blue-950 pb-2 text-lg font-bold'
-const FOKUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700'
+const KOTAK = 'rounded-[20px] bg-white p-7'
+const JUDUL = 'border-b border-slate-200 pb-4 text-lg font-semibold'
+const FOKUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marun'
 
 type Ringkas = Pick<Berita, 'id' | 'slug' | 'judul' | 'gambar_path' | 'tanggal_publikasi'>
 
@@ -13,7 +14,7 @@ function BarisKategori({ nama, total, href, aktif }: { nama: string; total: numb
     <li>
       <Link
         href={href}
-        className={`flex min-h-11 items-center justify-between gap-4 py-2 hover:text-blue-700 hover:underline ${aktif ? 'font-semibold text-blue-700' : ''} ${FOKUS}`}
+        className={`flex min-h-11 items-center justify-between gap-4 py-2 hover:text-marun ${aktif ? 'font-semibold text-marun' : ''} ${FOKUS}`}
       >
         <span className="min-w-0 wrap-anywhere">{nama}</span>
         <span aria-label={`${total} berita`} className="text-sm tabular-nums text-slate-600">{total}</span>
@@ -25,12 +26,12 @@ function BarisKategori({ nama, total, href, aktif }: { nama: string; total: numb
 function DaftarRingkas({ judul, listBerita }: { judul: string; listBerita: Ringkas[] }) {
   if (!listBerita.length) return null
   return (
-    <section>
+    <section className={KOTAK}>
       <h2 className={JUDUL}>{judul}</h2>
       <ul className="divide-y divide-slate-200">
         {listBerita.map((berita) => (
           <li key={berita.id}>
-            <Link href={`/public/berita/${berita.slug}`} className={`group flex gap-4 py-4 ${FOKUS}`}>
+            <Link href={`/public/berita/${berita.slug}`} className={`group flex gap-4 py-4 text-[15px] ${FOKUS}`}>
               {berita.gambar_path && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -41,7 +42,7 @@ function DaftarRingkas({ judul, listBerita }: { judul: string; listBerita: Ringk
                 />
               )}
               <span className="min-w-0">
-                <span className="line-clamp-3 font-semibold leading-snug wrap-anywhere group-hover:underline">{berita.judul}</span>
+                <span className="line-clamp-3 font-semibold leading-snug wrap-anywhere group-hover:text-marun">{berita.judul}</span>
                 <time dateTime={berita.tanggal_publikasi} className="mt-1 block text-sm text-slate-600">
                   {formatTanggal(berita.tanggal_publikasi)}
                 </time>
@@ -90,10 +91,10 @@ export default async function SampingBerita({ slug, kategori }: { slug?: string;
   const listKategori = [...jumlah].sort(([a], [b]) => a.localeCompare(b, 'id'))
 
   return (
-    <aside aria-label="Informasi berita lainnya" className="space-y-10">
+    <aside aria-label="Informasi berita lainnya" className="space-y-8">
       {listKategori.length > 0 && (
         // Di HP, halaman daftar punya tombol kategori sendiri di atas daftar
-        <section className={slug ? '' : 'hidden lg:block'}>
+        <section className={`${KOTAK} ${slug ? '' : 'hidden lg:block'}`}>
           <h2 className={JUDUL}>Kategori</h2>
           <ul className="divide-y divide-slate-200">
             {!slug && <BarisKategori nama="Semua" total={semua?.length ?? 0} href="/public/berita" aktif={!kategori} />}

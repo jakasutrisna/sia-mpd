@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
+import KepalaHalaman from '@/src/components/KepalaHalaman'
 import { urutkanDosen } from '@/src/utils/urutkanDosen'
 
 // Avatar SVG Bawaan (Tanpa Perlu Upload File Asset Tambahan)
@@ -74,8 +75,12 @@ export default function PublicDosenPage() {
   const paginatedDosen = filteredDosen.slice(startIndex, startIndex + itemsPerPage)
 
   return (
-    <div className="min-h-screen bg-gray-50/50 text-black w-full">
-      <div ref={kontenRef} className="py-8 px-4 sm:px-6">
+    <main className="latar-pola flex-1 w-full text-black embed:min-h-screen embed:bg-gray-50/50 embed:bg-none">
+      {/* Judul tidak ikut saat disematkan: web induk sudah punya judul sendiri */}
+      <div className="embed:hidden">
+        <KepalaHalaman judul="Direktori Dosen">Cari profil dosen dan buka tautan karya ilmiahnya.</KepalaHalaman>
+      </div>
+      <div ref={kontenRef} className="mx-auto max-w-7xl py-14 px-4 sm:px-6 embed:max-w-none embed:py-8">
       <div>
         {/* Search Bar */}
         <div className="mb-8 text-center">
@@ -85,7 +90,7 @@ export default function PublicDosenPage() {
               placeholder="🔍 Cari nama dosen, NIDN, atau profil..."
               value={search}
               onChange={handleSearchChange}
-              className="w-full border border-gray-300 rounded-full px-5 py-3 shadow-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+              className="w-full border border-gray-300 rounded-full px-5 py-3 shadow-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-jingga transition-all"
             />
           </div>
         </div>
@@ -96,11 +101,11 @@ export default function PublicDosenPage() {
             {paginatedDosen.map((dosen) => (
               <div
                 key={dosen.id}
-                className="group border border-gray-200 rounded-2xl p-4 flex flex-col justify-between bg-white shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 ease-out cursor-pointer"
+                className="group border border-gray-200 rounded-[20px] p-4 flex flex-col justify-between bg-white shadow-sm hover:shadow-xl hover:-translate-y-1.5 motion-reduce:hover:translate-y-0 transition-all duration-300 ease-out cursor-pointer"
               >
                 <div className="space-y-3">
                   {/* Frame Foto */}
-                  <div className="relative w-full h-52 bg-blue-50/50 rounded-xl overflow-hidden flex items-center justify-center">
+                  <div className="relative w-full h-52 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center">
                     {dosen.foto_url ? (
                       <img
                         src={dosen.foto_url}
@@ -119,10 +124,10 @@ export default function PublicDosenPage() {
 
                   {/* Nama & NIDN */}
                   <div className="text-center space-y-1">
-                    <h3 className="font-bold text-gray-900 text-xs sm:text-sm leading-snug group-hover:text-blue-600 transition-colors">
+                    <h3 className="font-bold text-gray-900 text-xs sm:text-sm leading-snug group-hover:text-marun transition-colors">
                       {dosen.nama}
                     </h3>
-                    <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">NIDN / NUPTK</p>
+                    <p className="text-[10px] text-gray-500 font-semibold uppercase tracking-wider">NIDN / NUPTK</p>
                     <p className="text-xs text-gray-600 font-medium">{dosen.nidn || dosen.nip || '-'}</p>
                   </div>
                 </div>
@@ -155,7 +160,7 @@ export default function PublicDosenPage() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 text-gray-500">
+          <div className="text-center py-12 text-white embed:text-gray-500">
             Data dosen tidak ditemukan.
           </div>
         )}
@@ -163,8 +168,8 @@ export default function PublicDosenPage() {
 
       {/* Kontrol Pagination (Hanya Tampil Jika Total Data > 0) */}
       {totalPages > 0 && (
-        <div className="mt-5 flex flex-col items-center justify-center gap-3">
-          <p className="text-xs text-gray-600">
+        <div className="mt-8 flex flex-col embed:mt-5 items-center justify-center gap-3">
+          <p className="text-xs text-white embed:text-gray-600">
             Menampilkan <span className="font-bold">{startIndex + 1}</span> -{' '}
             <span className="font-bold">
               {Math.min(startIndex + itemsPerPage, filteredDosen.length)}
@@ -192,7 +197,7 @@ export default function PublicDosenPage() {
                     onClick={() => setCurrentPage(pageNumber)}
                     className={`w-8 h-8 rounded-lg text-xs font-bold transition ${
                       currentPage === pageNumber
-                        ? 'bg-blue-600 text-white shadow-md'
+                        ? 'tombol-ungu text-white shadow-md'
                         : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
                     }`}
                   >
@@ -214,6 +219,6 @@ export default function PublicDosenPage() {
         </div>
       )}
       </div>
-    </div>
+    </main>
   )
 }
