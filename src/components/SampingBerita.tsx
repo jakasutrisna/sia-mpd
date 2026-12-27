@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { createClient } from '@/src/utils/supabase/server'
-import { formatTanggal, hariIniWIB, urlGambar, type Berita } from '@/src/utils/berita'
+import { formatTanggal, hariIniWIB, hitungKategori, urlGambar, type Berita } from '@/src/utils/berita'
 
 const JUMLAH = 5
 const KOTAK = 'rounded-[20px] bg-white p-7'
@@ -56,8 +56,8 @@ function DaftarRingkas({ judul, listBerita }: { judul: string; listBerita: Ringk
 }
 
 // Kolom samping halaman berita. slug diisi di halaman detail, supaya berita yang sedang
-// dibaca tidak ikut ditawarkan; di halaman daftar slug kosong.
-export default async function SampingBerita({ slug, kategori }: { slug?: string; kategori: string }) {
+// dibaca tidak ikut ditawarkan; di halaman daftar slug kosong. kategori berisi yang perlu ditandai.
+export default async function SampingBerita({ slug, kategori }: { slug?: string; kategori: string[] }) {
   const supabase = await createClient()
 
   // Saring juga di sini: pengelola yang sedang login boleh membaca draft lewat aturan database.
@@ -72,7 +72,7 @@ export default async function SampingBerita({ slug, kategori }: { slug?: string;
   const kolom = 'id, slug, judul, gambar_path, tanggal_publikasi'
 
   const [{ data: semua }, { data: terkini }, { data: terpopuler }] = await Promise.all([
-    supabase.from('berita').select('kategori').eq('status', 'PUBLISH').lte('tanggal_publikasi', hariIniWIB()),
+    supabase.from('berita').select('daftar_kategori').eq('status', 'PUBLISH').lte('tanggal_publikasi', hariIniWIB()),
     terbit(kolom)
       .order('tanggal_publikasi', { ascending: false })
       .order('created_at', { ascending: false })
@@ -86,9 +86,7 @@ export default async function SampingBerita({ slug, kategori }: { slug?: string;
       .overrideTypes<Ringkas[], { merge: false }>(),
   ])
 
-  const jumlah = new Map<string, number>()
-  for (const { kategori } of semua ?? []) jumlah.set(kategori, (jumlah.get(kategori) ?? 0) + 1)
-  const listKategori = [...jumlah].sort(([a], [b]) => a.localeCompare(b, 'id'))
+  const listKategori = hitungKategori(semua ?? [])
 
   return (
     <aside aria-label="Informasi berita lainnya" className="space-y-8">
@@ -97,14 +95,14 @@ export default async function SampingBerita({ slug, kategori }: { slug?: string;
         <section className={`${KOTAK} ${slug ? '' : 'hidden lg:block'}`}>
           <h2 className={JUDUL}>Kategori</h2>
           <ul className="divide-y divide-slate-200">
-            {!slug && <BarisKategori nama="Semua" total={semua?.length ?? 0} href="/public/berita" aktif={!kategori} />}
+            {!slug && <BarisKategori nama="Semua" total={semua?.length ?? 0} href="/public/berita" aktif={!kategori.length} />}
             {listKategori.map(([nama, total]) => (
               <BarisKategori
                 key={nama}
                 nama={nama}
                 total={total}
                 href={`/public/berita?kategori=${encodeURIComponent(nama)}`}
-                aktif={nama === kategori}
+                aktif={kategori.includes(nama)}
               />
             ))}
           </ul>

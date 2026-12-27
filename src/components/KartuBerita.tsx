@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { formatTanggal, urlGambar, type Berita } from '@/src/utils/berita'
 import { teksIsi } from '@/src/utils/isiBerita'
 
-export type BeritaKartu = Pick<Berita, 'id' | 'slug' | 'judul' | 'kategori' | 'ringkasan' | 'isi' | 'gambar_path' | 'tanggal_publikasi'>
-export const KOLOM_KARTU = 'id, slug, judul, kategori, ringkasan, isi, gambar_path, tanggal_publikasi'
+export type BeritaKartu = Pick<Berita, 'id' | 'slug' | 'judul' | 'daftar_kategori' | 'ringkasan' | 'isi' | 'gambar_path' | 'tanggal_publikasi'>
+export const KOLOM_KARTU = 'id, slug, judul, daftar_kategori, ringkasan, isi, gambar_path, tanggal_publikasi'
 
 const bagianTanggal = (tanggal: string, opsi: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('id-ID', { ...opsi, timeZone: 'UTC' }).format(new Date(tanggal))
@@ -23,7 +23,7 @@ export default function KartuBerita({ berita, judul: Judul = 'h2' }: { berita: B
           <span className="block aspect-video bg-marun bg-[url('/template/service-item-bg.jpg')] bg-cover bg-center" />
         )}
         <span className="absolute top-4 left-4 max-w-[calc(100%-2rem)] rounded-[10px] bg-white/90 px-3 py-1.5 text-sm font-semibold wrap-anywhere">
-          {berita.kategori}
+          {berita.daftar_kategori.join(', ')}
         </span>
       </span>
       <span className="flex flex-1 gap-5 p-6 sm:p-7">

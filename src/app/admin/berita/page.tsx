@@ -50,7 +50,7 @@ export default async function AdminBeritaPage() {
             {listBerita.map((berita) => (
               <tr key={berita.id}>
                 <td className="p-3 font-semibold">{berita.judul}</td>
-                <td className="p-3">{berita.kategori}</td>
+                <td className="p-3">{berita.daftar_kategori.join(', ')}</td>
                 <td className="p-3 whitespace-nowrap">{formatTanggal(berita.tanggal_publikasi)}</td>
                 <td className="p-3"><LabelStatus berita={berita} /></td>
                 <td className="p-3">

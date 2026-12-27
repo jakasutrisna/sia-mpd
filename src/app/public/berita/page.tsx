@@ -4,7 +4,7 @@ import { createClient } from '@/src/utils/supabase/server'
 import KartuBerita, { KOLOM_KARTU, type BeritaKartu } from '@/src/components/KartuBerita'
 import KepalaHalaman from '@/src/components/KepalaHalaman'
 import SampingBerita from '@/src/components/SampingBerita'
-import { hariIniWIB } from '@/src/utils/berita'
+import { hariIniWIB, hitungKategori } from '@/src/utils/berita'
 
 export const metadata: Metadata = {
   title: 'Berita | SI-AKADEMIK',
@@ -38,7 +38,7 @@ export default async function PublicBeritaPage({
     .select(KOLOM_KARTU)
     .eq('status', 'PUBLISH')
     .lte('tanggal_publikasi', hariIni)
-  if (kategori) query = query.eq('kategori', kategori)
+  if (kategori) query = query.contains('daftar_kategori', `{${JSON.stringify(kategori)}}`)
 
   const awal = (halaman - 1) * PER_HALAMAN
   // Ambil satu lebih banyak untuk tahu apakah masih ada halaman berikutnya
@@ -47,11 +47,11 @@ export default async function PublicBeritaPage({
       .order('tanggal_publikasi', { ascending: false })
       .order('created_at', { ascending: false })
       .range(awal, awal + PER_HALAMAN),
-    supabase.from('berita').select('kategori').eq('status', 'PUBLISH').lte('tanggal_publikasi', hariIni),
+    supabase.from('berita').select('daftar_kategori').eq('status', 'PUBLISH').lte('tanggal_publikasi', hariIni),
   ])
   const listBerita = ((data ?? []) as BeritaKartu[]).slice(0, PER_HALAMAN)
   const adaBerikutnya = (data?.length ?? 0) > PER_HALAMAN
-  const listKategori = [...new Set((terpakai ?? []).map((b) => b.kategori as string))].sort((a, b) => a.localeCompare(b, 'id'))
+  const listKategori = hitungKategori(terpakai ?? []).map(([nama]) => nama)
 
   return (
     <main className="latar-pola flex-1">
@@ -97,7 +97,7 @@ export default async function PublicBeritaPage({
               </nav>
             )}
           </div>
-          <SampingBerita kategori={kategori} />
+          <SampingBerita kategori={kategori ? [kategori] : []} />
         </div>
       </div>
     </main>

@@ -4,7 +4,7 @@ export type Berita = {
   id: string
   slug: string
   judul: string
-  kategori: string
+  daftar_kategori: string[] // minimal satu; kolom kategori yang lama diisi database dengan yang pertama
   ringkasan: string
   isi: string
   gambar_path: string | null
@@ -47,7 +47,29 @@ export function sudahTampil(berita: Pick<Berita, 'status' | 'tanggal_publikasi'>
   return berita.status === 'PUBLISH' && berita.tanggal_publikasi <= hariIniWIB()
 }
 
+type PunyaKategori = Pick<Berita, 'daftar_kategori'>
+
 // Gabungkan kategori yang sudah dipakai dengan pilihan awal, tanpa duplikat.
-export function daftarKategori(terpakai: { kategori: string }[]) {
-  return [...new Set([...KATEGORI_AWAL, ...terpakai.map((b) => b.kategori)])].sort((a, b) => a.localeCompare(b, 'id'))
+export function daftarKategori(terpakai: PunyaKategori[]) {
+  const semua = [...KATEGORI_AWAL, ...terpakai.flatMap((b) => b.daftar_kategori)]
+  return [...new Set(semua)].sort((a, b) => a.localeCompare(b, 'id'))
+}
+
+// Kategori yang dipakai beserta jumlah beritanya. Berita berkategori ganda dihitung di tiap kategorinya.
+export function hitungKategori(terpakai: PunyaKategori[]): [string, number][] {
+  const jumlah = new Map<string, number>()
+  for (const nama of terpakai.flatMap((b) => b.daftar_kategori)) jumlah.set(nama, (jumlah.get(nama) ?? 0) + 1)
+  return [...jumlah].sort(([a], [b]) => a.localeCompare(b, 'id'))
+}
+
+// Rapikan pilihan kategori: buang yang kosong dan ganda. "kegiatan" dan "Kegiatan" dianggap sama,
+// dan ejaan yang sudah dikenal yang dipakai.
+export function rapikanKategori(pilihan: string[], dikenal: string[]) {
+  const hasil = new Map<string, string>()
+  for (const mentah of pilihan) {
+    const nama = mentah.trim().replace(/\s+/g, ' ')
+    const kunci = nama.toLowerCase()
+    if (nama && !hasil.has(kunci)) hasil.set(kunci, dikenal.find((k) => k.toLowerCase() === kunci) ?? nama)
+  }
+  return [...hasil.values()]
 }

@@ -1,4 +1,4 @@
-import { cache } from 'react'
+import { cache, Fragment } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -48,13 +48,17 @@ export default async function DetailBeritaPage({ params }: Props) {
         hurufBesar={false}
         atas={
           <>
-            <Link
-              href={`/public/berita?kategori=${encodeURIComponent(berita.kategori)}`}
-              className="text-jingga underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-            >
-              {berita.kategori}
-            </Link>
-            {', '}
+            {berita.daftar_kategori.map((nama) => (
+              <Fragment key={nama}>
+                <Link
+                  href={`/public/berita?kategori=${encodeURIComponent(nama)}`}
+                  className="text-jingga underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+                >
+                  {nama}
+                </Link>
+                {', '}
+              </Fragment>
+            ))}
             <time dateTime={berita.tanggal_publikasi}>{formatTanggal(berita.tanggal_publikasi)}</time>
           </>
         }
@@ -82,7 +86,7 @@ export default async function DetailBeritaPage({ params }: Props) {
             </div>
           </div>
         </article>
-        <SampingBerita slug={berita.slug} kategori={berita.kategori} />
+        <SampingBerita slug={berita.slug} kategori={berita.daftar_kategori} />
       </div>
     </main>
   )

@@ -8,7 +8,7 @@ export default async function EditBeritaPage({ params }: { params: Promise<{ id:
   const supabase = await createClient()
   const [{ data: berita }, { data: terpakai }] = await Promise.all([
     supabase.from('berita').select('*').eq('id', id).maybeSingle(),
-    supabase.from('berita').select('kategori'),
+    supabase.from('berita').select('daftar_kategori'),
   ])
   if (!berita) notFound()
 

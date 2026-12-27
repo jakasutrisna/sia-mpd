@@ -1,7 +1,7 @@
 'use server'
 
 import { createClient } from '@/src/utils/supabase/server'
-import { BUCKET_GAMBAR, KATEGORI_AWAL, type Berita } from '@/src/utils/berita'
+import { BUCKET_GAMBAR, daftarKategori, rapikanKategori, type Berita } from '@/src/utils/berita'
 import { fotoIsi, isiKosong } from '@/src/utils/isiBerita'
 import { revalidatePath } from 'next/cache'
 
@@ -51,7 +51,6 @@ export async function simpanBerita(formData: FormData): Promise<Hasil> {
   const id = teks(formData, 'id')
   const data = {
     judul: teks(formData, 'judul'),
-    kategori: teks(formData, 'kategori').replace(/\s+/g, ' '),
     ringkasan: teks(formData, 'ringkasan'),
     isi: teks(formData, 'isi').replace(/\r\n/g, '\n'),
     status: teks(formData, 'status'),
@@ -59,32 +58,28 @@ export async function simpanBerita(formData: FormData): Promise<Hasil> {
     gambar_path: teks(formData, 'gambar_path') || null,
   }
 
-  if (!data.judul || !data.kategori || isiKosong(data.isi)) return { error: 'Judul, kategori, dan isi berita wajib diisi.' }
+  const { data: terpakai } = await supabase.from('berita').select('daftar_kategori')
+  const daftar_kategori = rapikanKategori(formData.getAll('kategori').map(String), daftarKategori(terpakai ?? []))
+
+  if (!data.judul || !daftar_kategori.length || isiKosong(data.isi)) return { error: 'Judul, kategori, dan isi berita wajib diisi.' }
   if (!['DRAFT', 'PUBLISH'].includes(data.status)) return { error: 'Status berita tidak dikenal.' }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data.tanggal_publikasi)) return { error: 'Tanggal publikasi wajib diisi.' }
-
-  // "kegiatan" dan "Kegiatan" dianggap kategori yang sama
-  const { data: terpakai } = await supabase.from('berita').select('kategori')
-  const sama = [...KATEGORI_AWAL, ...(terpakai ?? []).map((b) => b.kategori as string)].find(
-    (k) => k.toLowerCase() === data.kategori.toLowerCase()
-  )
-  if (sama) data.kategori = sama
 
   if (id) {
     const { data: lama } = await supabase.from('berita').select('gambar_path, isi').eq('id', id).maybeSingle()
     // Alamat (slug) sengaja tidak ikut berubah supaya tautan yang sudah dibagikan tetap berlaku.
-    const { data: baris, error } = await supabase.from('berita').update(data).eq('id', id).select('id')
+    const { data: baris, error } = await supabase.from('berita').update({ ...data, daftar_kategori }).eq('id', id).select('id')
     if (error) return { error: error.code === '42501' ? TANPA_IZIN : error.message }
     if (!baris.length) return { error: `Berita tidak ditemukan, atau: ${TANPA_IZIN}` }
 
     if (lama) await hapusGambarTakTerpakai(lama, data)
   } else {
     const slug = buatSlug(data.judul)
-    let { error } = await supabase.from('berita').insert({ ...data, slug })
+    let { error } = await supabase.from('berita').insert({ ...data, daftar_kategori, slug })
     if (error?.code === '23505') {
       ;({ error } = await supabase
         .from('berita')
-        .insert({ ...data, slug: `${slug}-${crypto.randomUUID().slice(0, 6)}` }))
+        .insert({ ...data, daftar_kategori, slug: `${slug}-${crypto.randomUUID().slice(0, 6)}` }))
     }
     if (error) return { error: error.code === '42501' ? TANPA_IZIN : error.message }
   }

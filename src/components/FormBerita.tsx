@@ -7,9 +7,7 @@ import { createClient } from '@/src/utils/supabase/client'
 import { simpanBerita } from '@/src/actions/berita'
 import EditorBerita from '@/src/components/EditorBerita'
 import { fotoIsi, isiKosong } from '@/src/utils/isiBerita'
-import { BUCKET_GAMBAR, buatPathGambar, gambarSah, SYARAT_GAMBAR, urlGambar, type Berita } from '@/src/utils/berita'
-
-const KATEGORI_BARU = '__baru__'
+import { BUCKET_GAMBAR, buatPathGambar, gambarSah, rapikanKategori, SYARAT_GAMBAR, urlGambar, type Berita } from '@/src/utils/berita'
 
 const LABEL = 'block text-sm font-semibold text-gray-700 mb-1'
 const INPUT = 'w-full border border-gray-300 p-2 rounded text-black bg-white'
@@ -24,7 +22,9 @@ export default function FormBerita({
   hariIni: string
 }) {
   const router = useRouter()
-  const [pilihanKategori, setPilihanKategori] = useState(berita?.kategori ?? '')
+  const [pilihanKategori, setPilihanKategori] = useState(kategori)
+  const [terpilih, setTerpilih] = useState(berita?.daftar_kategori ?? [])
+  const [kategoriBaru, setKategoriBaru] = useState('')
   const [isi, setIsi] = useState(berita?.isi ?? '')
   const [status, setStatus] = useState(berita?.status ?? 'DRAFT')
   const [tanggal, setTanggal] = useState(berita?.tanggal_publikasi ?? hariIni)
@@ -46,11 +46,25 @@ export default function FormBerita({
     setPratinjau(file && !salah ? URL.createObjectURL(file) : '')
   }
 
+  // Kategori yang sudah diketik tetapi belum ditambahkan ikut dihitung
+  const kategoriDipilih = () => rapikanKategori([...terpilih, kategoriBaru], pilihanKategori)
+
+  const tambahKategori = () => {
+    const dipilih = kategoriDipilih()
+    setTerpilih(dipilih)
+    setPilihanKategori([...new Set([...pilihanKategori, ...dipilih])])
+    setKategoriBaru('')
+  }
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (isiKosong(isi)) return setError('Isi berita wajib diisi.')
 
+    const dipilih = kategoriDipilih()
+    if (!dipilih.length) return setError('Pilih minimal satu kategori.')
+
     const formData = new FormData(e.currentTarget)
+    dipilih.forEach((nama) => formData.append('kategori', nama))
     formData.set('isi', isi)
     setMenyimpan(true)
     setError('')
@@ -156,24 +170,44 @@ export default function FormBerita({
           </p>
         </div>
 
-        <div>
-          <label htmlFor="kategori" className={LABEL}>Kategori</label>
-          <select
-            id="kategori"
-            name={pilihanKategori === KATEGORI_BARU ? undefined : 'kategori'}
-            value={pilihanKategori}
-            onChange={(e) => setPilihanKategori(e.target.value)}
-            required
-            className={INPUT}
-          >
-            <option value="" disabled>Pilih kategori</option>
-            {kategori.map((k) => <option key={k} value={k}>{k}</option>)}
-            <option value={KATEGORI_BARU}>+ Kategori baru</option>
-          </select>
-          {pilihanKategori === KATEGORI_BARU && (
-            <input name="kategori" aria-label="Nama kategori baru" placeholder="Nama kategori baru" required maxLength={40} className={`${INPUT} mt-2`} />
-          )}
-        </div>
+        <fieldset>
+          <legend className={LABEL}>Kategori</legend>
+          <p className="mb-1 text-xs text-gray-600">Boleh lebih dari satu.</p>
+          <div className="max-h-60 overflow-y-auto">
+            {pilihanKategori.map((nama) => (
+              <label key={nama} className="flex items-center gap-2 py-1 text-sm wrap-anywhere">
+                <input
+                  type="checkbox"
+                  checked={terpilih.includes(nama)}
+                  onChange={(e) => setTerpilih(e.target.checked ? [...terpilih, nama] : terpilih.filter((k) => k !== nama))}
+                />
+                {nama}
+              </label>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-2">
+            <input
+              aria-label="Nama kategori baru"
+              placeholder="Kategori baru"
+              value={kategoriBaru}
+              maxLength={40}
+              onChange={(e) => setKategoriBaru(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault() // jangan sampai mengirim form berita
+                tambahKategori()
+              }}
+              className={`${INPUT} min-w-0 text-sm`}
+            />
+            <button
+              type="button"
+              onClick={tambahKategori}
+              className="bg-gray-200 text-black px-3 rounded text-sm font-semibold hover:bg-gray-300"
+            >
+              Tambah
+            </button>
+          </div>
+        </fieldset>
 
         <div>
           <label htmlFor="gambar" className={LABEL}>Gambar utama (opsional)</label>

@@ -4,7 +4,7 @@ import { daftarKategori, hariIniWIB } from '@/src/utils/berita'
 
 export default async function TulisBeritaPage() {
   const supabase = await createClient()
-  const { data } = await supabase.from('berita').select('kategori')
+  const { data } = await supabase.from('berita').select('daftar_kategori')
 
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-6 text-black">

@@ -6,7 +6,7 @@ import BannerVideo from '@/src/components/BannerVideo'
 import GeserDosen from '@/src/components/GeserDosen'
 import KartuBerita, { KOLOM_KARTU, type BeritaKartu } from '@/src/components/KartuBerita'
 import KerangkaPublik from '@/src/components/KerangkaPublik'
-import { hariIniWIB } from '@/src/utils/berita'
+import { hariIniWIB, hitungKategori, type Berita } from '@/src/utils/berita'
 import { createClient } from '@/src/utils/supabase/server'
 import { urutkanDosen } from '@/src/utils/urutkanDosen'
 
@@ -49,7 +49,7 @@ export default async function Home() {
       .order('created_at', { ascending: false })
       .limit(JUMLAH_BERITA)
       .overrideTypes<BeritaKartu[], { merge: false }>(),
-    terbit('kategori').overrideTypes<{ kategori: string }[], { merge: false }>(),
+    terbit('daftar_kategori').overrideTypes<Pick<Berita, 'daftar_kategori'>[], { merge: false }>(),
     supabase
       .from('dosen')
       .select('id, nama, foto_url, jenis_kelamin, urutan')
@@ -57,7 +57,7 @@ export default async function Home() {
       .overrideTypes<DosenRingkas[], { merge: false }>(),
   ])
   const listBerita = berita ?? []
-  const listKategori = [...new Set((terpakai ?? []).map((b) => b.kategori))].sort((a, b) => a.localeCompare(b, 'id'))
+  const listKategori = hitungKategori(terpakai ?? []).map(([nama]) => nama)
   const listDosen = urutkanDosen(dosen ?? []).slice(0, JUMLAH_DOSEN)
 
   return (
