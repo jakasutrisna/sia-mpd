@@ -24,6 +24,19 @@ const AvatarFemale = () => (
   <svg className="w-full h-full text-pink-300 bg-pink-50"fill="currentColor" xmlns="http://www.w3.org/2000/svg" shapeRendering="geometricPrecision" textRendering="geometricPrecision" imageRendering="optimizeQuality" fillRule="evenodd" clipRule="evenodd" viewBox="0 0 512 475.524"><path fill="#BD2122" d="M308.872 288.993c24.349 32.256 130.224 22.481 173.742 70.421C504.015 382.999 512 410.212 512 468.548c0 3.849-3.122 6.976-6.971 6.976H6.971c-3.849 0-6.971-3.127-6.971-6.976 0-56.802 7.567-84.046 27.739-107.798 49.545-58.383 148.701-27.81 174.243-71.757h106.89z"/><path fill="#DA9C69" d="M119.573 327.784c92.702 88.384 183.067 91.504 275.277-2.29-47.114 2.883-102.058-12.878-88.211-55.622l-.015-.217c-27.444 23.193-69.286 26.568-98.523 4.357-.333 43.832-48.093 57.748-88.528 53.772z"/><path fill="#DEA678" d="M119.557 327.784c45.885 43.749 92.208 66.606 137.453 67.168v-106c-16.851.505-34.825-4.244-48.909-14.948-.328 43.845-48.101 57.761-88.544 53.78z"/><path fill="#2C2C2C" d="M65.103 300.749c43.118-3.502 58.969-48.297 64.28-94.745 8.092-71.107-3.133-162.594 82.446-197.184 67.956-27.481 155.832 9.513 165.417 107.416-.4 66.529 18.309 179.679 77.856 184.513-13.189 37.138-173.831 38.332-147.829-32.799-31.904 21.986-64.107 23.926-99.257 2.101 4.231 76.55-129.724 67.836-142.913 30.698z"/><path fill="#E9BE79" d="M312.975 263.652c37.824-41.834 43.569-83.941 32.789-137.677-26.004-12.053-43.013-38.547-51.727-78.355-10.411 75.787-103.484 72.534-126.887 86.323 0 44.47-4.604 76.221 21.159 117.085 3.286 5.218 6.492 10.252 10.366 14.429 31.272 33.72 84.741 29.498 114.3-1.805z"/><path fill="#F2CD8C" d="M257.011 103.678c-32.047 19.62-74.999 21.509-89.864 30.266 0 6.379-.157 12.414-.307 18.19-1.057 39.017 1.828 67.744 21.467 98.898 3.288 5.214 6.499 10.248 10.368 14.424 15.77 17.001 37.188 24.358 58.336 23.458V103.678z"/></svg>
 )
 
+// Susunan kartu di tampilan ringkas (embed), dihitung supaya satu halaman muat tanpa terpotong.
+type Susunan = { kolom: number; baris: number }
+
+function hitungSusunan(lebar: number, tinggi: number): Susunan {
+  // Batas 768 sama dengan md: di Tailwind. Di bawahnya kartu berbentuk baris mendatar.
+  const mendatar = window.innerWidth < 768
+  const jarak = mendatar ? 6 : 12
+  const muat = (ruang: number, minimal: number) => Math.max(1, Math.floor((ruang + jarak) / (minimal + jarak)))
+  return mendatar
+    ? { kolom: Math.min(2, muat(lebar, 270)), baris: muat(tinggi, 62) }
+    : { kolom: Math.min(5, muat(lebar, 170)), baris: Math.min(2, muat(tinggi, 190)) }
+}
+
 export default function PublicDosenPage() {
   const [listDosen, setListDosen] = useState<any[]>([])
   const [search, setSearch] = useState('')
@@ -33,17 +46,33 @@ export default function PublicDosenPage() {
   
   // State untuk Pagination
   const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 10
+  const [susunan, setSusunan] = useState<Susunan | null>(null) // null berarti tampilan biasa
+  const itemsPerPage = susunan ? susunan.kolom * susunan.baris : 10
 
   const supabase = createClient()
 
   // Saat disematkan lewat iframe, kirim tinggi konten ke halaman induk.
   // Yang diukur adalah isi, bukan pembungkus min-h-screen, supaya tinggi bisa mengecil lagi.
   const kontenRef = useRef<HTMLDivElement>(null)
+  const daftarRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const daftar = daftarRef.current
+    if (!daftar || document.documentElement.dataset.ringkas === undefined) return
+
+    const observer = new ResizeObserver(() => {
+      const baru = hitungSusunan(daftar.clientWidth, daftar.clientHeight)
+      setSusunan((lama) => (lama?.kolom === baru.kolom && lama.baris === baru.baris ? lama : baru))
+    })
+    observer.observe(daftar)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const konten = kontenRef.current
     if (!konten || window.parent === window) return
+    // Tampilan ringkas mengikuti tempat yang ada, jadi tidak meminta tinggi.
+    if (document.documentElement.dataset.ringkas !== undefined) return
 
     const observer = new ResizeObserver(() => {
       const height = Math.ceil(konten.getBoundingClientRect().height)
@@ -85,7 +114,9 @@ export default function PublicDosenPage() {
 
   // 2. Kalkulasi Pagination
   const totalPages = Math.ceil(filteredDosen.length / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
+  // Jumlah halaman bisa berkurang saat ukuran embed berubah
+  const halaman = Math.min(currentPage, Math.max(totalPages, 1))
+  const startIndex = (halaman - 1) * itemsPerPage
   const paginatedDosen = filteredDosen.slice(startIndex, startIndex + itemsPerPage)
 
   return (
@@ -94,17 +125,22 @@ export default function PublicDosenPage() {
       <div className="embed:hidden">
         <KepalaHalaman judul="Direktori Dosen">Cari profil dosen dan buka tautan karya ilmiahnya.</KepalaHalaman>
       </div>
-      <div ref={kontenRef} className="mx-auto max-w-7xl py-14 px-4 sm:px-6 embed:max-w-none embed:py-8">
-      <div>
+      {/* Kode embed di web Unpam hanya memperlihatkan 66,25% dari lebarnya. Tinggi ringkas mengikuti batas itu
+          supaya pencarian dan paging selalu terlihat. */}
+      <div
+        ref={kontenRef}
+        className="mx-auto max-w-7xl py-14 px-4 sm:px-6 embed:max-w-none embed:py-8 ringkas:flex ringkas:h-[min(100vh,66.25vw)] ringkas:flex-col ringkas:gap-1.5 ringkas:p-2 ringkas:md:gap-3 ringkas:md:p-3"
+      >
+      <div className="ringkas:contents">
         {/* Search Bar */}
-        <div className="mb-8 text-center">
-          <div className="relative max-w-xl mx-auto">
+        <div className="mb-8 text-center ringkas:mb-0 ringkas:flex ringkas:shrink-0 ringkas:justify-center ringkas:gap-2">
+          <div className="relative max-w-xl mx-auto ringkas:mx-0 ringkas:min-w-0 ringkas:flex-1">
             <input
               type="text"
               placeholder="🔍 Cari nama dosen, NIDN, atau profil..."
               value={search}
               onChange={handleSearchChange}
-              className="w-full border border-gray-300 rounded-full px-5 py-3 shadow-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-jingga transition-all"
+              className="w-full border border-gray-300 rounded-full px-5 py-3 shadow-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-jingga transition-all ringkas:h-9 ringkas:px-4 ringkas:py-0"
             />
           </div>
           {/* Saat disematkan dengan ?prodi=KODE, pengunjung hanya melihat prodi itu */}
@@ -116,7 +152,7 @@ export default function PublicDosenPage() {
                 setProdi(e.target.value)
                 setCurrentPage(1)
               }}
-              className={`mt-4 max-w-full rounded-full border border-gray-300 bg-white px-5 py-3 text-black focus:outline-none focus:ring-2 focus:ring-jingga ${prodiDikunci ? 'embed:hidden' : ''}`}
+              className={`mt-4 max-w-full rounded-full border border-gray-300 bg-white px-5 py-3 text-black focus:outline-none focus:ring-2 focus:ring-jingga ringkas:mt-0 ringkas:h-9 ringkas:max-w-[45%] ringkas:px-3 ringkas:py-0 ${prodiDikunci ? 'embed:hidden' : ''}`}
             >
               <option value="">Semua program studi</option>
               {listProdi.map((p) => (
@@ -126,17 +162,28 @@ export default function PublicDosenPage() {
           )}
         </div>
 
-        {/* Grid Cards (Menampilkan 10 Data per Halaman) */}
+        {/* Grid Cards (10 data per halaman; di tampilan ringkas sebanyak yang muat) */}
+        <div ref={daftarRef} className="ringkas:min-h-0 ringkas:flex-1 ringkas:overflow-y-auto">
         {paginatedDosen.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 w-full">
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 w-full ringkas:min-h-full ringkas:gap-1.5 ringkas:md:gap-3"
+            style={
+              susunan
+                ? {
+                    gridTemplateColumns: `repeat(${susunan.kolom}, minmax(0, 1fr))`,
+                    gridTemplateRows: `repeat(${susunan.baris}, minmax(min-content, 1fr))`,
+                  }
+                : undefined
+            }
+          >
             {paginatedDosen.map((dosen) => (
               <div
                 key={dosen.id}
-                className="group border border-gray-200 rounded-[20px] p-4 flex flex-col justify-between bg-white shadow-sm hover:shadow-xl hover:-translate-y-1.5 motion-reduce:hover:translate-y-0 transition-all duration-300 ease-out cursor-pointer"
+                className="group border border-gray-200 rounded-[20px] p-4 flex flex-col justify-between bg-white shadow-sm hover:shadow-xl hover:-translate-y-1.5 motion-reduce:hover:translate-y-0 transition-all duration-300 ease-out cursor-pointer ringkas:hover:translate-y-0 ringkas:max-md:flex-row ringkas:max-md:items-center ringkas:max-md:gap-2 ringkas:max-md:rounded-xl ringkas:max-md:p-1 ringkas:md:p-2.5"
               >
-                <div className="space-y-3">
+                <div className="space-y-3 ringkas:space-y-0 ringkas:max-md:contents ringkas:md:flex ringkas:md:min-h-0 ringkas:md:flex-1 ringkas:md:flex-col ringkas:md:gap-1.5">
                   {/* Frame Foto */}
-                  <div className="relative w-full h-52 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center">
+                  <div className="relative w-full h-52 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center ringkas:shrink-0 ringkas:max-md:size-13 ringkas:max-md:rounded-lg ringkas:md:h-auto ringkas:md:min-h-16 ringkas:md:flex-1 ringkas:md:basis-0">
                     {dosen.foto_url ? (
                       <img
                         src={dosen.foto_url}
@@ -144,7 +191,7 @@ export default function PublicDosenPage() {
                         onError={(e) => {
                           e.currentTarget.style.display = 'none'
                         }}
-                        className="w-full h-full object-contain object-bottom group-hover:scale-105 transition-transform duration-300 ease-out"
+                        className="w-full h-full object-contain object-bottom group-hover:scale-105 transition-transform duration-300 ease-out ringkas:absolute ringkas:inset-0"
                       />
                     ) : dosen.jenis_kelamin === 'P' ? (
                       <AvatarFemale />
@@ -154,35 +201,35 @@ export default function PublicDosenPage() {
                   </div>
 
                   {/* Nama & NIDN */}
-                  <div className="text-center space-y-1">
-                    <h3 className="font-bold text-gray-900 text-xs sm:text-sm leading-snug group-hover:text-marun transition-colors">
+                  <div className="text-center space-y-1 ringkas:space-y-0 ringkas:max-md:min-w-0 ringkas:max-md:flex-1 ringkas:max-md:text-left">
+                    <h3 className="font-bold text-gray-900 text-xs sm:text-sm leading-snug group-hover:text-marun transition-colors ringkas:line-clamp-2 ringkas:text-xs ringkas:leading-tight" title={dosen.nama}>
                       {dosen.nama}
                     </h3>
-                    <p className="text-[10px] text-gray-500 font-semibold uppercase tracking-wider">NIDN / NUPTK</p>
-                    <p className="text-xs text-gray-600 font-medium">{dosen.nidn || dosen.nip || '-'}</p>
+                    <p className="text-[10px] text-gray-500 font-semibold uppercase tracking-wider ringkas:hidden">NIDN / NUPTK</p>
+                    <p className="text-xs text-gray-600 font-medium ringkas:text-[11px]">{dosen.nidn || dosen.nip || '-'}</p>
                   </div>
                 </div>
 
                 {/* Action Links */}
-                <div className="grid grid-cols-3 gap-1.5 mt-4 pt-3 border-t border-dashed border-gray-200">
+                <div className="grid grid-cols-3 gap-1.5 mt-4 pt-3 border-t border-dashed border-gray-200 ringkas:mt-1.5 ringkas:shrink-0 ringkas:pt-1.5 ringkas:max-md:mt-0 ringkas:max-md:w-16 ringkas:max-md:grid-cols-1 ringkas:max-md:gap-0.5 ringkas:max-md:border-0 ringkas:max-md:pt-0">
                   <a
                     href={dosen.link_sinta || '#'}
                     target="_blank"
-                    className="bg-emerald-50 text-emerald-700 text-center py-1.5 rounded-lg text-[11px] font-semibold hover:bg-emerald-600 hover:text-white transition-colors"
+                    className="bg-emerald-50 text-emerald-700 text-center py-1.5 rounded-lg text-[11px] font-semibold ringkas:py-1 ringkas:max-md:rounded ringkas:max-md:py-px ringkas:max-md:text-[10px] ringkas:max-md:leading-[14px] hover:bg-emerald-600 hover:text-white transition-colors"
                   >
                     Sinta
                   </a>
                   <a
                     href={dosen.link_scholar || '#'}
                     target="_blank"
-                    className="bg-sky-50 text-sky-700 text-center py-1.5 rounded-lg text-[11px] font-semibold hover:bg-sky-600 hover:text-white transition-colors"
+                    className="bg-sky-50 text-sky-700 text-center py-1.5 rounded-lg text-[11px] font-semibold ringkas:py-1 ringkas:max-md:rounded ringkas:max-md:py-px ringkas:max-md:text-[10px] ringkas:max-md:leading-[14px] hover:bg-sky-600 hover:text-white transition-colors"
                   >
                     Scholar
                   </a>
                   <a
                     href={dosen.link_pddikti || '#'}
                     target="_blank"
-                    className="bg-rose-50 text-rose-700 text-center py-1.5 rounded-lg text-[11px] font-semibold hover:bg-rose-600 hover:text-white transition-colors"
+                    className="bg-rose-50 text-rose-700 text-center py-1.5 rounded-lg text-[11px] font-semibold ringkas:py-1 ringkas:max-md:rounded ringkas:max-md:py-px ringkas:max-md:text-[10px] ringkas:max-md:leading-[14px] hover:bg-rose-600 hover:text-white transition-colors"
                   >
                     PDDIKTI
                   </a>
@@ -195,13 +242,14 @@ export default function PublicDosenPage() {
             Data dosen tidak ditemukan.
           </div>
         )}
+        </div>
       </div>
 
       {/* Kontrol Pagination (Hanya Tampil Jika Total Data > 0) */}
       {totalPages > 0 && (
-        <div className="mt-8 flex flex-col embed:mt-5 items-center justify-center gap-3">
-          <p className="text-xs text-white embed:text-gray-600">
-            Menampilkan <span className="font-bold">{startIndex + 1}</span> -{' '}
+        <div className="mt-8 flex flex-col embed:mt-5 items-center justify-center gap-3 ringkas:mt-0 ringkas:shrink-0 ringkas:flex-row ringkas:justify-between">
+          <p className="text-xs text-white embed:text-gray-600 ringkas:whitespace-nowrap">
+            <span className="ringkas:max-md:hidden">Menampilkan </span><span className="font-bold">{startIndex + 1}</span> -{' '}
             <span className="font-bold">
               {Math.min(startIndex + itemsPerPage, filteredDosen.length)}
             </span>{' '}
@@ -211,15 +259,15 @@ export default function PublicDosenPage() {
           <div className="flex items-center gap-2">
             {/* Tombol Previous */}
             <button
-              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              onClick={() => setCurrentPage(Math.max(halaman - 1, 1))}
+              disabled={halaman === 1}
+              className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs whitespace-nowrap font-semibold bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               ← Prev
             </button>
 
             {/* List Nomor Halaman */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 ringkas:max-md:hidden">
               {Array.from({ length: totalPages }, (_, index) => {
                 const pageNumber = index + 1
                 return (
@@ -227,7 +275,7 @@ export default function PublicDosenPage() {
                     key={pageNumber}
                     onClick={() => setCurrentPage(pageNumber)}
                     className={`w-8 h-8 rounded-lg text-xs font-bold transition ${
-                      currentPage === pageNumber
+                      halaman === pageNumber
                         ? 'tombol-ungu text-white shadow-md'
                         : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
                     }`}
@@ -240,9 +288,9 @@ export default function PublicDosenPage() {
 
             {/* Tombol Next */}
             <button
-              onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              onClick={() => setCurrentPage(Math.min(halaman + 1, totalPages))}
+              disabled={halaman === totalPages}
+              className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs whitespace-nowrap font-semibold bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               Next →
             </button>

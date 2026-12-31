@@ -18,7 +18,10 @@ export const metadata: Metadata = {
 };
 
 // Dijalankan sebelum halaman tampil, supaya menu tidak sempat berkedip di dalam iframe.
-const TANDAI_DISEMATKAN = "if(window.self!==window.top)document.documentElement.dataset.disematkan=''";
+// ?tinggi=penuh untuk web induk yang menyediakan tempat setinggi isinya; selain itu halaman dosen tampil ringkas.
+const TANDAI_DISEMATKAN =
+  "if(window.self!==window.top){const d=document.documentElement.dataset;d.disematkan='';" +
+  "if(new URLSearchParams(location.search).get('tinggi')!=='penuh')d.ringkas=''}";
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

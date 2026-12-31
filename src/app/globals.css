@@ -3,6 +3,9 @@
 /* Berlaku hanya saat halaman disematkan lewat iframe, mis. di CMS. Penandanya dipasang di layout.tsx. */
 @custom-variant embed (&:where([data-disematkan] *));
 
+/* Embed yang tingginya dibatasi web induk. Tidak berlaku kalau alamatnya memakai ?tinggi=penuh. */
+@custom-variant ringkas (&:where([data-ringkas] *));
+
 /* Warna halaman publik, dari template Edu Meeting (TemplateMo 569) */
 @theme {
   --color-marun: #a12c2f;
