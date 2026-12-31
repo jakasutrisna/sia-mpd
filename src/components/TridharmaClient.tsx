@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useBolehUbah } from '@/src/components/PeranProvider'
+import { NamaProdi, SelectProdi, useProdi } from '@/src/components/ProdiProvider'
 import type { Mahasiswa } from '@/src/utils/mahasiswa'
 import {
   PILIHAN_JENIS,
@@ -105,6 +106,9 @@ function FormKegiatan({
             <option key={jenis} value={jenis}>{label}</option>
           ))}
         </select>
+      </Isian>
+      <Isian label="Program Studi">
+        <SelectProdi awal={kegiatan?.prodi_id} className={KELAS_ISIAN} />
       </Isian>
       <Isian label={labelJudul}>
         <input name="judul" defaultValue={kegiatan?.judul} required className={KELAS_ISIAN} />
@@ -263,11 +267,14 @@ export default function TridharmaClient({
   simpan: Simpan
 }) {
   const bolehUbah = useBolehUbah()
+  const { aktif } = useProdi()
   const [editing, setEditing] = useState<Kegiatan | null>(null)
   // Diganti setelah tersimpan supaya form tambah kembali kosong.
   const [formKe, setFormKe] = useState(0)
   const [saring, setSaring] = useState<JenisTridharma | ''>('')
-  const tampil = listKegiatan.filter((k) => !saring || k.jenis === saring)
+  const tampil = listKegiatan.filter(
+    (k) => (!saring || k.jenis === saring) && (!aktif || k.prodi_id === aktif.id),
+  )
 
   return (
     <>
@@ -302,6 +309,7 @@ export default function TridharmaClient({
           <thead className="bg-gray-100 border-b border-gray-200">
             <tr>
               <th className="p-3 font-bold">{labelJudul}</th>
+              <th className="p-3 font-bold">Program Studi</th>
               <th className="p-3 font-bold">Jenis</th>
               <th className="p-3 font-bold">Ketua/Pembimbing</th>
               <th className="p-3 font-bold">Anggota</th>
@@ -312,12 +320,13 @@ export default function TridharmaClient({
           <tbody className="divide-y divide-gray-200">
             {tampil.length === 0 && (
               <tr>
-                <td colSpan={bolehUbah ? 6 : 5} className="p-4 text-center text-gray-500">Belum ada data.</td>
+                <td colSpan={bolehUbah ? 7 : 6} className="p-4 text-center text-gray-500">Belum ada data.</td>
               </tr>
             )}
             {tampil.map((item) => (
               <tr key={item.id} className="align-top hover:bg-gray-50">
                 <td className="p-3 font-medium">{item.judul}</td>
+                <td className="p-3"><NamaProdi id={item.prodi_id} /></td>
                 <td className="p-3">{PILIHAN_JENIS[tabel].find((p) => p.jenis === item.jenis)?.label}</td>
                 <td className="p-3">
                   {item.ketua_mahasiswa && (

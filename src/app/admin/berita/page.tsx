@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { createClient } from '@/src/utils/supabase/server'
 import HapusBerita from '@/src/components/HapusBerita'
+import { NamaProdi } from '@/src/components/ProdiProvider'
+import { ambilProdi } from '@/src/utils/prodiServer'
 import { formatTanggal, sudahTampil, type Berita } from '@/src/utils/berita'
 
 function LabelStatus({ berita }: { berita: Berita }) {
@@ -15,9 +17,11 @@ function LabelStatus({ berita }: { berita: Berita }) {
 
 export default async function AdminBeritaPage() {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('berita')
-    .select('*')
+  const { aktif } = await ambilProdi()
+  let query = supabase.from('berita').select('*')
+  // Berita tanpa prodi berlaku untuk semua prodi, jadi selalu ikut
+  if (aktif) query = query.or(`prodi_id.eq.${aktif.id},prodi_id.is.null`)
+  const { data, error } = await query
     .order('tanggal_publikasi', { ascending: false })
     .order('created_at', { ascending: false })
   const listBerita = (data ?? []) as Berita[]
@@ -40,6 +44,7 @@ export default async function AdminBeritaPage() {
           <thead className="bg-gray-100 border-b">
             <tr>
               <th className="p-3">Judul</th>
+              <th className="p-3">Program studi</th>
               <th className="p-3">Kategori</th>
               <th className="p-3">Tanggal publikasi</th>
               <th className="p-3">Status</th>
@@ -50,6 +55,7 @@ export default async function AdminBeritaPage() {
             {listBerita.map((berita) => (
               <tr key={berita.id}>
                 <td className="p-3 font-semibold">{berita.judul}</td>
+                <td className="p-3"><NamaProdi id={berita.prodi_id} /></td>
                 <td className="p-3">{berita.daftar_kategori.join(', ')}</td>
                 <td className="p-3 whitespace-nowrap">{formatTanggal(berita.tanggal_publikasi)}</td>
                 <td className="p-3"><LabelStatus berita={berita} /></td>
@@ -77,7 +83,7 @@ export default async function AdminBeritaPage() {
             ))}
             {!error && listBerita.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-gray-600">Belum ada berita. Mulai dengan tombol Tulis Berita.</td>
+                <td colSpan={6} className="p-6 text-center text-gray-600">Belum ada berita. Mulai dengan tombol Tulis Berita.</td>
               </tr>
             )}
           </tbody>

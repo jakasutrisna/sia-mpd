@@ -8,6 +8,7 @@ export type Berita = {
   ringkasan: string
   isi: string
   gambar_path: string | null
+  prodi_id: string | null // kosong berarti untuk semua prodi
   status: StatusBerita
   tanggal_publikasi: string // YYYY-MM-DD, tanggal WIB
 }

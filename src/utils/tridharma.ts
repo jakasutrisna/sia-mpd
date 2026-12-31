@@ -37,6 +37,7 @@ export interface Kegiatan {
   jenis: JenisTridharma
   judul: string
   tahun: number
+  prodi_id: string
   dosen_id: string | null
   ketua: { nama: string } | null
   // Hanya ada di PKM

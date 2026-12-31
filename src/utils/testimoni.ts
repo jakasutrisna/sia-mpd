@@ -9,6 +9,7 @@ export type Testimoni = {
   perusahaan: string
   isi: string
   foto_path: string
+  prodi_id: string
   status: 'MENUNGGU' | 'TAMPIL'
 }
 

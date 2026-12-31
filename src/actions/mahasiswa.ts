@@ -2,6 +2,7 @@
 
 import { createClient } from '@/src/utils/supabase/server'
 import { wajibBolehUbah } from '@/src/utils/peranServer'
+import { STATUS_MAHASISWA } from '@/src/utils/mahasiswa'
 import { revalidatePath } from 'next/cache'
 
 // Pesan dikembalikan, bukan di-throw, karena Next.js menyembunyikan isi error di production.
@@ -18,8 +19,10 @@ export async function simpanMahasiswa(formData: FormData): Promise<HasilMahasisw
     angkatan: Number(teks('angkatan')),
     prodi_id: teks('prodi_id'),
     email: teks('email') || null,
+    status: teks('status'),
   }
   if (!data.nim || !data.nama || !data.prodi_id) return { error: 'NIM, nama, dan program studi wajib diisi.' }
+  if (!Object.hasOwn(STATUS_MAHASISWA, data.status)) return { error: 'Status mahasiswa wajib dipilih.' }
   if (!Number.isInteger(data.angkatan) || data.angkatan < 1900 || data.angkatan > 2100) {
     return { error: 'Angkatan diisi dengan tahun masuk, misalnya 2025.' }
   }
@@ -33,6 +36,7 @@ export async function simpanMahasiswa(formData: FormData): Promise<HasilMahasisw
   }
 
   revalidatePath('/admin/mahasiswa')
+  revalidatePath('/')
   return {}
 }
 
@@ -48,5 +52,6 @@ export async function deleteMahasiswa(id: string): Promise<HasilMahasiswa> {
   }
 
   revalidatePath('/admin/mahasiswa')
+  revalidatePath('/')
   return {}
 }

@@ -5,9 +5,10 @@ export default async function ProdiPage() {
   const supabase = await createClient()
 
   const [prodi, fakultas, dosen] = await Promise.all([
+    // Relasi ditulis lengkap karena dosen terhubung sebagai kaprodi dan juga lewat prodi asalnya
     supabase
       .from('master_prodi')
-      .select('id, kode, nama, jenjang, fakultas_id, kaprodi_id, fakultas:master_fakultas(nama), kaprodi:dosen(nama)')
+      .select('id, kode, nama, jenjang, tingkat_kepuasan, fakultas_id, kaprodi_id, fakultas:master_fakultas(nama), kaprodi:dosen!master_prodi_kaprodi_id_fkey(nama)')
       .order('kode', { ascending: true })
       .overrideTypes<Prodi[], { merge: false }>(),
     supabase.from('master_fakultas').select('id, kode, nama').order('kode', { ascending: true }),
@@ -21,7 +22,8 @@ export default async function ProdiPage() {
       <div>
         <h1 className="text-2xl font-bold text-black">Master Data Program Studi</h1>
         <p className="text-sm text-gray-600">
-          Program studi di tiap fakultas. Kaprodi dipilih dari Data Dosen.
+          Program studi di tiap fakultas. Kaprodi dipilih dari Data Dosen, dan tingkat kepuasan tampil di
+          halaman depan bila diisi.
         </p>
       </div>
 

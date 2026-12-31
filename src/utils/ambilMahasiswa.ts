@@ -9,7 +9,7 @@ export async function ambilSemuaMahasiswa(supabase: Awaited<ReturnType<typeof cr
   for (let awal = 0; ; awal += PER_AMBIL) {
     const { data, error } = await supabase
       .from('mahasiswa')
-      .select('id, nim, nama, angkatan, email, prodi_id, prodi:master_prodi(nama)')
+      .select('id, nim, nama, angkatan, email, status, prodi_id, prodi:master_prodi(nama)')
       .order('nama', { ascending: true })
       .order('id', { ascending: true })
       .range(awal, awal + PER_AMBIL - 1)

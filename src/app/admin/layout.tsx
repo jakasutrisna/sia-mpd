@@ -3,8 +3,10 @@ import { logout } from '@/src/actions/auth'
 import AutoLogout from '@/src/components/AutoLogout'
 import AksesDitolak from '@/src/components/AksesDitolak'
 import PeranProvider from '@/src/components/PeranProvider'
+import ProdiProvider, { PilihProdiAktif } from '@/src/components/ProdiProvider'
 import { bolehUbahData } from '@/src/utils/peran'
 import { ambilAkun } from '@/src/utils/peranServer'
+import { ambilProdi } from '@/src/utils/prodiServer'
 
 export default async function AdminLayout({
   children,
@@ -14,8 +16,10 @@ export default async function AdminLayout({
   // Ambil akun yang sedang login beserta perannya
   const { user, peran } = await ambilAkun()
   const bolehUbah = bolehUbahData(peran)
+  const { listProdi, aktif } = await ambilProdi()
 
   return (
+    <ProdiProvider listProdi={listProdi} aktif={aktif}>
     <div className="flex min-h-screen bg-gray-100 text-black">
       {/* 🟢 Pasang Auto Logout Listener (Contoh: 15 Menit Idle) */}
       <AutoLogout timeoutMinutes={30} />
@@ -150,9 +154,13 @@ export default async function AdminLayout({
       <div className="flex-1 flex flex-col min-w-0">
         {/* NAVBAR ATAS */}
         <header className="h-16 bg-white border-b border-gray-200 px-8 flex items-center justify-between sticky top-0 z-40 shadow-sm">
-          <div className="text-sm font-medium text-gray-500">
-            Selamat datang di Panel Pengelolaan Sistem Akademik
-          </div>
+          {peran && listProdi.length > 0 ? (
+            <PilihProdiAktif />
+          ) : (
+            <div className="text-sm font-medium text-gray-500">
+              Selamat datang di Panel Pengelolaan Sistem Akademik
+            </div>
+          )}
 
           {/* Profil User Login & Tombol Logout */}
           <div className="flex items-center gap-4">
@@ -192,5 +200,6 @@ export default async function AdminLayout({
         </main>
       </div>
     </div>
+    </ProdiProvider>
   )
 }

@@ -21,7 +21,7 @@ export default async function DataTridharma({
 
   // Nama relasi ditulis lengkap karena dosen terhubung lewat ketua dan juga lewat anggota.
   const kolom =
-    `id, jenis, judul, tahun, dosen_id, ketua:dosen!${tabel}_dosen_id_fkey(nama), ` +
+    `id, jenis, judul, tahun, prodi_id, dosen_id, ketua:dosen!${tabel}_dosen_id_fkey(nama), ` +
     (tabel === 'pkm' ? 'ketua_mahasiswa_id, ketua_mahasiswa:mahasiswa!pkm_ketua_mahasiswa_id_fkey(nama, nim), ' : '') +
     `anggota:${tabel}_anggota(id, dosen_id, mahasiswa_id, dosen(nama), mahasiswa(nama, nim))`
 

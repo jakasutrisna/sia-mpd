@@ -3,6 +3,7 @@
 import { createClient } from '@/src/utils/supabase/server'
 import { BUCKET_GAMBAR, daftarKategori, rapikanKategori, type Berita } from '@/src/utils/berita'
 import { fotoIsi, isiKosong } from '@/src/utils/isiBerita'
+import { UNTUK_SEMUA_PRODI } from '@/src/utils/prodi'
 import { revalidatePath } from 'next/cache'
 
 // Pesan dikembalikan, bukan dilempar, karena Next.js menyembunyikan isi error di mode produksi.
@@ -49,6 +50,7 @@ export async function simpanBerita(formData: FormData): Promise<Hasil> {
   const supabase = await createClient()
 
   const id = teks(formData, 'id')
+  const prodi = teks(formData, 'prodi_id')
   const data = {
     judul: teks(formData, 'judul'),
     ringkasan: teks(formData, 'ringkasan'),
@@ -56,12 +58,14 @@ export async function simpanBerita(formData: FormData): Promise<Hasil> {
     status: teks(formData, 'status'),
     tanggal_publikasi: teks(formData, 'tanggal_publikasi'),
     gambar_path: teks(formData, 'gambar_path') || null,
+    prodi_id: prodi === UNTUK_SEMUA_PRODI ? null : prodi,
   }
 
   const { data: terpakai } = await supabase.from('berita').select('daftar_kategori')
   const daftar_kategori = rapikanKategori(formData.getAll('kategori').map(String), daftarKategori(terpakai ?? []))
 
   if (!data.judul || !daftar_kategori.length || isiKosong(data.isi)) return { error: 'Judul, kategori, dan isi berita wajib diisi.' }
+  if (!prodi) return { error: 'Program studi wajib dipilih.' }
   if (!['DRAFT', 'PUBLISH'].includes(data.status)) return { error: 'Status berita tidak dikenal.' }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data.tanggal_publikasi)) return { error: 'Tanggal publikasi wajib diisi.' }
 

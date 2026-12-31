@@ -15,7 +15,16 @@ function bacaForm(formData: FormData) {
     jenjang: teks('jenjang'),
     fakultas_id: teks('fakultas_id'),
     kaprodi_id: teks('kaprodi_id') || null,
+    tingkat_kepuasan: teks('tingkat_kepuasan') ? Number(teks('tingkat_kepuasan')) : null,
   }
+}
+
+function periksa(data: ReturnType<typeof bacaForm>) {
+  if (!data.kode || !data.nama || !data.jenjang || !data.fakultas_id) {
+    return 'Kode, nama, jenjang, dan fakultas wajib diisi.'
+  }
+  const kepuasan = data.tingkat_kepuasan
+  if (kepuasan !== null && !(kepuasan >= 0 && kepuasan <= 100)) return 'Tingkat kepuasan diisi angka 0 sampai 100.'
 }
 
 function pesanError(error: { code?: string; message: string }, kode?: string) {
@@ -27,15 +36,15 @@ function pesanError(error: { code?: string; message: string }, kode?: string) {
 export async function addProdi(formData: FormData): Promise<HasilProdi> {
   await wajibBolehUbah()
   const data = bacaForm(formData)
-  if (!data.kode || !data.nama || !data.jenjang || !data.fakultas_id) {
-    return { error: 'Kode, nama, jenjang, dan fakultas wajib diisi.' }
-  }
+  const salah = periksa(data)
+  if (salah) return { error: salah }
 
   const supabase = await createClient()
   const { error } = await supabase.from('master_prodi').insert([data])
   if (error) return { error: pesanError(error, data.kode) }
 
-  revalidatePath('/admin/master/prodi')
+  revalidatePath('/admin', 'layout') // daftar prodi juga ada di kepala panel
+  revalidatePath('/')
   return {}
 }
 
@@ -44,15 +53,15 @@ export async function updateProdi(formData: FormData): Promise<HasilProdi> {
   await wajibBolehUbah()
   const id = String(formData.get('id') ?? '')
   const data = bacaForm(formData)
-  if (!data.kode || !data.nama || !data.jenjang || !data.fakultas_id) {
-    return { error: 'Kode, nama, jenjang, dan fakultas wajib diisi.' }
-  }
+  const salah = periksa(data)
+  if (salah) return { error: salah }
 
   const supabase = await createClient()
   const { error } = await supabase.from('master_prodi').update(data).eq('id', id)
   if (error) return { error: pesanError(error, data.kode) }
 
-  revalidatePath('/admin/master/prodi')
+  revalidatePath('/admin', 'layout') // daftar prodi juga ada di kepala panel
+  revalidatePath('/')
   return {}
 }
 
@@ -63,11 +72,12 @@ export async function deleteProdi(id: string): Promise<HasilProdi> {
   const { error } = await supabase.from('master_prodi').delete().eq('id', id)
   if (error) {
     if (error.code === '23503') {
-      return { error: 'Program studi ini masih punya data mahasiswa, jadi tidak bisa dihapus.' }
+      return { error: 'Program studi ini masih punya data, misalnya dosen atau mahasiswa, jadi tidak bisa dihapus.' }
     }
     return { error: error.message }
   }
 
-  revalidatePath('/admin/master/prodi')
+  revalidatePath('/admin', 'layout') // daftar prodi juga ada di kepala panel
+  revalidatePath('/')
   return {}
 }

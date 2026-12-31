@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { createClient } from '@/src/utils/supabase/server'
 import KepalaHalaman from '@/src/components/KepalaHalaman'
 import KartuTestimoni from '@/src/components/KartuTestimoni'
+import { labelProdi } from '@/src/utils/prodi'
+import { ambilStatistikProdi } from '@/src/utils/statistik'
 import { urlFotoTestimoni, type Testimoni } from '@/src/utils/testimoni'
 
 export const metadata: Metadata = {
@@ -38,7 +40,8 @@ export default async function PublicTestimoniPage({
     .range(awal, awal + PER_HALAMAN)
   const daftar = ((data ?? []) as Testimoni[]).slice(0, PER_HALAMAN)
   const adaBerikutnya = (data?.length ?? 0) > PER_HALAMAN
-  const foto = await urlFotoTestimoni(supabase, daftar)
+  const [foto, listProdi] = await Promise.all([urlFotoTestimoni(supabase, daftar), ambilStatistikProdi(supabase)])
+  const namaProdi = new Map(listProdi.map((prodi) => [prodi.id, labelProdi(prodi)]))
 
   return (
     <main className="latar-pola flex-1">
@@ -48,7 +51,12 @@ export default async function PublicTestimoniPage({
           <ul className="space-y-8">
             {daftar.map((testimoni) => (
               <li key={testimoni.id}>
-                <KartuTestimoni testimoni={testimoni} foto={foto.get(testimoni.foto_path)} className="rounded-[20px] p-7 sm:p-10" />
+                <KartuTestimoni
+                  testimoni={testimoni}
+                  foto={foto.get(testimoni.foto_path)}
+                  prodi={namaProdi.get(testimoni.prodi_id)}
+                  className="rounded-[20px] p-7 sm:p-10"
+                />
               </li>
             ))}
           </ul>

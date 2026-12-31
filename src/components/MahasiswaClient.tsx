@@ -3,14 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useBolehUbah } from '@/src/components/PeranProvider'
-import type { Mahasiswa } from '@/src/utils/mahasiswa'
+import { SelectProdi, useProdi } from '@/src/components/ProdiProvider'
+import { STATUS_MAHASISWA, type Mahasiswa } from '@/src/utils/mahasiswa'
 import { simpanMahasiswa, deleteMahasiswa } from '@/src/actions/mahasiswa'
-
-interface Prodi {
-  id: string
-  kode: string
-  nama: string
-}
 
 const KELAS_ISIAN =
   'w-full border border-gray-300 p-2 rounded text-black bg-white placeholder:text-gray-400'
@@ -25,7 +20,7 @@ function Isian({ label, children }: { label: string; children: React.ReactNode }
 }
 
 // Isian yang sama dipakai di form tambah dan form edit
-function IsianMahasiswa({ mahasiswa, listProdi }: { mahasiswa?: Mahasiswa; listProdi: Prodi[] }) {
+function IsianMahasiswa({ mahasiswa }: { mahasiswa?: Mahasiswa }) {
   return (
     <>
       <Isian label="NIM">
@@ -35,12 +30,7 @@ function IsianMahasiswa({ mahasiswa, listProdi }: { mahasiswa?: Mahasiswa; listP
         <input name="nama" defaultValue={mahasiswa?.nama} required className={KELAS_ISIAN} />
       </Isian>
       <Isian label="Program Studi">
-        <select name="prodi_id" defaultValue={mahasiswa?.prodi_id ?? ''} required className={KELAS_ISIAN}>
-          <option value="" disabled>Pilih program studi</option>
-          {listProdi.map((prodi) => (
-            <option key={prodi.id} value={prodi.id}>{prodi.kode} - {prodi.nama}</option>
-          ))}
-        </select>
+        <SelectProdi awal={mahasiswa && (mahasiswa.prodi_id ?? '')} className={KELAS_ISIAN} />
       </Isian>
       <Isian label="Angkatan">
         <input
@@ -51,6 +41,13 @@ function IsianMahasiswa({ mahasiswa, listProdi }: { mahasiswa?: Mahasiswa; listP
           className={KELAS_ISIAN}
         />
       </Isian>
+      <Isian label="Status">
+        <select name="status" defaultValue={mahasiswa?.status ?? 'AKTIF'} required className={KELAS_ISIAN}>
+          {Object.entries(STATUS_MAHASISWA).map(([status, label]) => (
+            <option key={status} value={status}>{label}</option>
+          ))}
+        </select>
+      </Isian>
       <Isian label="Email (opsional)">
         <input name="email" type="email" defaultValue={mahasiswa?.email ?? ''} className={KELAS_ISIAN} />
       </Isian>
@@ -58,21 +55,18 @@ function IsianMahasiswa({ mahasiswa, listProdi }: { mahasiswa?: Mahasiswa; listP
   )
 }
 
-export default function MahasiswaClient({
-  listMahasiswa,
-  listProdi,
-}: {
-  listMahasiswa: Mahasiswa[]
-  listProdi: Prodi[]
-}) {
+export default function MahasiswaClient({ listMahasiswa }: { listMahasiswa: Mahasiswa[] }) {
   const bolehUbah = useBolehUbah()
+  const { listProdi, aktif } = useProdi()
   const [editing, setEditing] = useState<Mahasiswa | null>(null)
   const [sibuk, setSibuk] = useState<string | null>(null)
   const [pesan, setPesan] = useState<{ di: 'tambah' | 'edit'; teks: string } | null>(null)
   const [cari, setCari] = useState('')
 
   const kata = cari.trim().toLowerCase()
-  const tampil = listMahasiswa.filter((m) => `${m.nama} ${m.nim}`.toLowerCase().includes(kata))
+  const tampil = listMahasiswa.filter(
+    (m) => (!aktif || m.prodi_id === aktif.id) && `${m.nama} ${m.nim}`.toLowerCase().includes(kata),
+  )
 
   const simpan = async (e: React.FormEvent<HTMLFormElement>, di: 'tambah' | 'edit') => {
     e.preventDefault()
@@ -118,7 +112,7 @@ export default function MahasiswaClient({
             </p>
           ) : (
             <form onSubmit={(e) => simpan(e, 'tambah')} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <IsianMahasiswa listProdi={listProdi} />
+              <IsianMahasiswa />
               <div className="flex items-end">
                 <button
                   type="submit"
@@ -154,6 +148,7 @@ export default function MahasiswaClient({
               <th className="p-3 text-black font-bold">Nama</th>
               <th className="p-3 text-black font-bold">Program Studi</th>
               <th className="p-3 text-black font-bold">Angkatan</th>
+              <th className="p-3 text-black font-bold">Status</th>
               <th className="p-3 text-black font-bold">Email</th>
               {bolehUbah && <th className="p-3 text-black font-bold text-center w-40">Aksi</th>}
             </tr>
@@ -161,7 +156,7 @@ export default function MahasiswaClient({
           <tbody className="divide-y divide-gray-200">
             {tampil.length === 0 ? (
               <tr>
-                <td colSpan={bolehUbah ? 7 : 6} className="p-4 text-center text-gray-500">
+                <td colSpan={bolehUbah ? 8 : 7} className="p-4 text-center text-gray-500">
                   {cari ? 'Tidak ada mahasiswa yang cocok.' : 'Belum ada data mahasiswa.'}
                 </td>
               </tr>
@@ -173,6 +168,7 @@ export default function MahasiswaClient({
                   <td className="p-3 text-black font-medium">{item.nama}</td>
                   <td className="p-3 text-black">{item.prodi?.nama ?? '-'}</td>
                   <td className="p-3 text-black">{item.angkatan}</td>
+                  <td className="p-3 text-black">{STATUS_MAHASISWA[item.status]}</td>
                   <td className="p-3 text-black">{item.email ?? '-'}</td>
                   {bolehUbah && (
                     <td className="p-3 text-center space-x-2 whitespace-nowrap">
@@ -208,7 +204,7 @@ export default function MahasiswaClient({
             <h3 className="text-lg font-bold text-black border-b pb-2">Edit Mahasiswa</h3>
             <form onSubmit={(e) => simpan(e, 'edit')} className="space-y-4">
               <input type="hidden" name="id" value={editing.id} />
-              <IsianMahasiswa mahasiswa={editing} listProdi={listProdi} />
+              <IsianMahasiswa mahasiswa={editing} />
               {pesan?.di === 'edit' && <p role="alert" className="text-sm text-rose-600">{pesan.teks}</p>}
               <div className="flex justify-end gap-2 pt-2">
                 <button

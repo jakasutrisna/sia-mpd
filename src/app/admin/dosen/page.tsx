@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
 import { useBolehUbah } from '@/src/components/PeranProvider'
+import { NamaProdi, SelectProdi, useProdi } from '@/src/components/ProdiProvider'
 import { urutkanDosen } from '@/src/utils/urutkanDosen'
 import { addDosen, updateDosen, deleteDosen, updateUrutanDosen } from '@/src/actions/dosen'
 
@@ -31,6 +32,8 @@ export default function AdminDosenPage() {
   const [isSavingUrutan, setIsSavingUrutan] = useState(false)
   const supabase = createClient()
   const bolehUbah = useBolehUbah()
+  const { aktif } = useProdi()
+  const tampil = aktif ? listDosen.filter((dosen) => dosen.prodi_id === aktif.id) : listDosen
 
   const loadData = async () => {
     const { data } = await supabase.from('dosen').select('*').order('created_at', { ascending: true })
@@ -50,7 +53,7 @@ export default function AdminDosenPage() {
 
   // Pindahkan dosen ke posisi baru, lalu simpan nomor urut yang berubah
   const pindahkan = async (dari: number, ke: number) => {
-    const susunan = [...listDosen]
+    const susunan = [...tampil]
     const [dosen] = susunan.splice(dari, 1)
     susunan.splice(ke, 0, dosen)
 
@@ -59,7 +62,8 @@ export default function AdminDosenPage() {
       .filter((item) => item.lama !== item.urutan)
       .map(({ id, urutan }) => ({ id, urutan }))
 
-    setListDosen(susunan.map((item, index) => ({ ...item, urutan: index + 1 })))
+    const urutanBaru = new Map(susunan.map((item, index) => [item.id, index + 1]))
+    setListDosen(urutkanDosen(listDosen.map((item) => ({ ...item, urutan: urutanBaru.get(item.id) ?? item.urutan }))))
     setIsSavingUrutan(true)
     try {
       await updateUrutanDosen(perubahan)
@@ -96,6 +100,7 @@ export default function AdminDosenPage() {
               <th className="p-3 text-center">Urutan</th>
               <th className="p-3">Foto</th>
               <th className="p-3">Nama</th>
+              <th className="p-3">Program Studi</th>
               <th className="p-3">Gender</th>
               <th className="p-3">NIDOS / NIP</th>
               <th className="p-3">NIDN / NUPTK</th>
@@ -103,7 +108,7 @@ export default function AdminDosenPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
-            {listDosen.map((dosen, index) => (
+            {tampil.map((dosen, index) => (
               <tr key={dosen.id}>
                 <td className="p-3">
                   {!bolehUbah ? (
@@ -126,7 +131,7 @@ export default function AdminDosenPage() {
                       disabled={isSavingUrutan}
                       className="border border-gray-300 rounded p-1 text-xs text-black bg-white"
                     >
-                      {listDosen.map((item, posisi) => (
+                      {tampil.map((item, posisi) => (
                         <option key={item.id} value={posisi}>{posisi + 1}</option>
                       ))}
                     </select>
@@ -134,7 +139,7 @@ export default function AdminDosenPage() {
                       type="button"
                       aria-label={`Turunkan ${dosen.nama}`}
                       onClick={() => pindahkan(index, index + 1)}
-                      disabled={isSavingUrutan || index === listDosen.length - 1}
+                      disabled={isSavingUrutan || index === tampil.length - 1}
                       className="px-2 py-1 rounded border border-gray-300 text-xs hover:bg-gray-100 disabled:opacity-40"
                     >
                       ↓
@@ -160,6 +165,7 @@ export default function AdminDosenPage() {
                   )}
                 </td>
                 <td className="p-3 font-semibold">{dosen.nama}</td>
+                <td className="p-3"><NamaProdi id={dosen.prodi_id} /></td>
                 <td className="p-3">
                   {dosen.jenis_kelamin === 'P' ? 'Perempuan' : 'Laki-Laki'}
                 </td>
@@ -217,6 +223,11 @@ export default function AdminDosenPage() {
                 <label className="text-xs font-bold text-gray-600">NIDN / NUPTK</label>
                 <input name="nidn" className="w-full border p-2 rounded text-black bg-white" />
               </div>
+
+              <label className="col-span-2 block">
+                <span className="text-xs font-bold text-gray-600">Program Studi</span>
+                <SelectProdi className="w-full border p-2 rounded text-black bg-white" />
+              </label>
 
               <div className="col-span-2">
                 <label className="text-xs font-bold text-gray-600">Jenis Kelamin</label>
@@ -300,6 +311,11 @@ export default function AdminDosenPage() {
                 <label className="text-xs font-bold text-gray-600">NIDN / NUPTK</label>
                 <input name="nidn" defaultValue={selectedDosen.nidn} className="w-full border p-2 rounded text-black bg-white" />
               </div>
+
+              <label className="col-span-2 block">
+                <span className="text-xs font-bold text-gray-600">Program Studi</span>
+                <SelectProdi awal={selectedDosen.prodi_id} className="w-full border p-2 rounded text-black bg-white" />
+              </label>
 
               {/* Input Select Jenis Kelamin saat Edit */}
               <div className="col-span-2">

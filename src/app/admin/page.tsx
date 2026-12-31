@@ -1,13 +1,20 @@
 import { createClient } from '@/src/utils/supabase/server'
+import { ambilProdi } from '@/src/utils/prodiServer'
 
 export default async function AdminDashboardPage() {
   const supabase = await createClient()
 
-  // Ambil jumlah total data
+  const { aktif } = await ambilProdi()
+  const jumlah = (tabel: 'dosen' | 'penelitian' | 'pkm') => {
+    const query = supabase.from(tabel).select('*', { count: 'exact', head: true })
+    return aktif ? query.eq('prodi_id', aktif.id) : query
+  }
+
+  // Ambil jumlah data, mengikuti prodi yang dipilih di kepala panel
   const [{ count: totalDosen }, { count: totalPenelitian }, { count: totalPkm }] = await Promise.all([
-    supabase.from('dosen').select('*', { count: 'exact', head: true }),
-    supabase.from('penelitian').select('*', { count: 'exact', head: true }),
-    supabase.from('pkm').select('*', { count: 'exact', head: true }),
+    jumlah('dosen'),
+    jumlah('penelitian'),
+    jumlah('pkm'),
   ])
 
   return (

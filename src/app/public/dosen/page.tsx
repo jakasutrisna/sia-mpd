@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
 import KepalaHalaman from '@/src/components/KepalaHalaman'
+import { labelProdi } from '@/src/utils/prodi'
+import { ambilStatistikProdi, type StatistikProdi } from '@/src/utils/statistik'
 import { urutkanDosen } from '@/src/utils/urutkanDosen'
 
 // Avatar SVG Bawaan (Tanpa Perlu Upload File Asset Tambahan)
@@ -25,6 +27,9 @@ const AvatarFemale = () => (
 export default function PublicDosenPage() {
   const [listDosen, setListDosen] = useState<any[]>([])
   const [search, setSearch] = useState('')
+  const [listProdi, setListProdi] = useState<StatistikProdi[]>([])
+  const [prodi, setProdi] = useState('') // id prodi, kosong berarti semua
+  const [prodiDikunci, setProdiDikunci] = useState(false) // ditentukan lewat alamat ?prodi=KODE
   
   // State untuk Pagination
   const [currentPage, setCurrentPage] = useState(1)
@@ -50,7 +55,15 @@ export default function PublicDosenPage() {
 
   useEffect(() => {
     const fetchData = async () => {
-      const { data } = await supabase.from('dosen').select('*').order('created_at', { ascending: true })
+      const [{ data }, statistik] = await Promise.all([
+        supabase.from('dosen').select('*').order('created_at', { ascending: true }),
+        ambilStatistikProdi(supabase),
+      ])
+      const kode = new URLSearchParams(window.location.search).get('prodi')
+      const dariAlamat = statistik.find((p) => p.kode === kode?.toUpperCase())
+      setListProdi(statistik.filter((p) => p.dosen > 0))
+      setProdi(dariAlamat?.id ?? '')
+      setProdiDikunci(Boolean(dariAlamat))
       if (data) setListDosen(urutkanDosen(data))
     }
     fetchData()
@@ -58,9 +71,10 @@ export default function PublicDosenPage() {
 
   // 1. Filter data berdasarkan pencarian
   const filteredDosen = listDosen.filter((dosen) =>
-    dosen.nama?.toLowerCase().includes(search.toLowerCase()) ||
-    dosen.nidn?.includes(search) ||
-    dosen.nip?.includes(search)
+    (!prodi || dosen.prodi_id === prodi) &&
+    (dosen.nama?.toLowerCase().includes(search.toLowerCase()) ||
+      dosen.nidn?.includes(search) ||
+      dosen.nip?.includes(search))
   )
 
   // Reset ke halaman 1 setiap kali kata kunci pencarian berubah
@@ -93,6 +107,23 @@ export default function PublicDosenPage() {
               className="w-full border border-gray-300 rounded-full px-5 py-3 shadow-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-jingga transition-all"
             />
           </div>
+          {/* Saat disematkan dengan ?prodi=KODE, pengunjung hanya melihat prodi itu */}
+          {listProdi.length > 1 && (
+            <select
+              aria-label="Program studi"
+              value={prodi}
+              onChange={(e) => {
+                setProdi(e.target.value)
+                setCurrentPage(1)
+              }}
+              className={`mt-4 max-w-full rounded-full border border-gray-300 bg-white px-5 py-3 text-black focus:outline-none focus:ring-2 focus:ring-jingga ${prodiDikunci ? 'embed:hidden' : ''}`}
+            >
+              <option value="">Semua program studi</option>
+              {listProdi.map((p) => (
+                <option key={p.id} value={p.id}>{labelProdi(p)}</option>
+              ))}
+            </select>
+          )}
         </div>
 
         {/* Grid Cards (Menampilkan 10 Data per Halaman) */}

@@ -6,7 +6,9 @@ import BannerVideo from '@/src/components/BannerVideo'
 import GeserDosen from '@/src/components/GeserDosen'
 import KartuBerita, { KOLOM_KARTU, type BeritaKartu } from '@/src/components/KartuBerita'
 import KerangkaPublik from '@/src/components/KerangkaPublik'
+import StatistikBeranda from '@/src/components/StatistikBeranda'
 import { hariIniWIB, hitungKategori, type Berita } from '@/src/utils/berita'
+import { ambilStatistikProdi } from '@/src/utils/statistik'
 import { createClient } from '@/src/utils/supabase/server'
 import { urutkanDosen } from '@/src/utils/urutkanDosen'
 
@@ -43,7 +45,7 @@ export default async function Home() {
   const terbit = (kolom: string) =>
     supabase.from('berita').select(kolom).eq('status', 'PUBLISH').lte('tanggal_publikasi', hariIniWIB())
 
-  const [{ data: berita }, { data: terpakai }, { data: dosen }] = await Promise.all([
+  const [{ data: berita }, { data: terpakai }, { data: dosen }, statistik] = await Promise.all([
     terbit(KOLOM_KARTU)
       .order('tanggal_publikasi', { ascending: false })
       .order('created_at', { ascending: false })
@@ -55,6 +57,7 @@ export default async function Home() {
       .select('id, nama, foto_url, jenis_kelamin, urutan')
       .order('created_at', { ascending: true })
       .overrideTypes<DosenRingkas[], { merge: false }>(),
+    ambilStatistikProdi(supabase),
   ])
   const listBerita = berita ?? []
   const listKategori = hitungKategori(terpakai ?? []).map(([nama]) => nama)
@@ -68,18 +71,18 @@ export default async function Home() {
           <div className={`relative ${ISI} pt-28 pb-24 md:pb-44`}>
             <p className="text-[15px] font-semibold tracking-wide uppercase">Sistem Informasi Akademik</p>
             <h1 className="mt-5 max-w-3xl text-3xl leading-tight font-extrabold tracking-wide text-balance uppercase sm:text-4xl">
-              Kenali dosen dan karya ilmiahnya
+              Data akademik dalam satu tempat
             </h1>
             <p className="mt-5 max-w-xl leading-relaxed">
-              Cari profil dosen di Sistem Informasi Akademik, lalu buka tautannya di Sinta,
-              Google Scholar, dan PDDIKTI.
+              Temukan data program studi, profil dosen, berita, dan cerita alumni di Sistem
+              Informasi Akademik.
             </p>
-            <Link href="/public/dosen" className={`mt-8 ${TOMBOL}`}>Lihat direktori dosen</Link>
+            <a href="#jelajahi" className={`mt-8 ${TOMBOL}`}>Jelajahi data akademik</a>
           </div>
         </section>
 
         <div className="latar-pola">
-          <ul className={`relative ${ISI} -top-12 grid gap-6 md:-top-28 md:grid-cols-3`}>
+          <ul id="jelajahi" className={`relative ${ISI} -top-12 grid scroll-mt-24 gap-6 md:-top-28 md:grid-cols-3`}>
             {LAYANAN.map((layanan) => (
               <li key={layanan.href}>
                 <Link
@@ -94,8 +97,10 @@ export default async function Home() {
             ))}
           </ul>
 
+          <StatistikBeranda statistik={statistik} />
+
           {listBerita.length > 0 && (
-            <section className={`${ISI} pt-8 pb-24 md:pt-0`}>
+            <section className={`${ISI} py-16 md:py-24`}>
               <h2 className={JUDUL}>Berita terkini</h2>
               <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr]">
                 <div className="rounded-[20px] bg-white p-8 sm:p-10">

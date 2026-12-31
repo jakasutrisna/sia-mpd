@@ -19,7 +19,9 @@ export async function simpanTridharma(tabel: TabelTridharma, formData: FormData)
   const judul = teks('judul')
   const tahun = Number(teks('tahun'))
   const ketua = teks('dosen_id')
+  const prodi = teks('prodi_id')
   if (!PILIHAN_JENIS[tabel].some((p) => p.jenis === jenis)) return { error: 'Jenis wajib dipilih.' }
+  if (!prodi) return { error: 'Program studi wajib dipilih.' }
   if (!judul || !ketua || !Number.isInteger(tahun) || tahun < 1900 || tahun > 2100) {
     return { error: `Judul, ${sebutanDosen(jenis).toLowerCase()}, dan tahun wajib diisi dengan benar.` }
   }
@@ -48,6 +50,7 @@ export async function simpanTridharma(tabel: TabelTridharma, formData: FormData)
     p_judul: judul,
     p_tahun: tahun,
     p_ketua: ketua,
+    p_prodi: prodi,
     p_anggota: [...dosen.map((dosen_id) => ({ dosen_id })), ...mahasiswa.map((mahasiswa_id) => ({ mahasiswa_id }))],
     ...(ketuaMahasiswa && { p_ketua_mahasiswa: ketuaMahasiswa }),
   })

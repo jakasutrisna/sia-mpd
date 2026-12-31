@@ -3,13 +3,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
 import { kecilkanFoto } from '@/src/utils/kecilkanFoto'
+import { labelProdi, type ProdiRingkas } from '@/src/utils/prodi'
 import { BUCKET_FOTO_TESTIMONI, MAKS_ISI_TESTIMONI } from '@/src/utils/testimoni'
 
 const LABEL = 'block text-sm font-semibold text-slate-800 mb-1'
 const INPUT = 'w-full min-h-11 rounded-[20px] border border-slate-400 bg-[#f7f7f7] px-4 py-2 text-base text-black focus-visible:outline-2 focus-visible:outline-ungu'
 const GAGAL_KIRIM = 'Testimoni gagal dikirim. Periksa koneksi internet, lalu coba lagi. Isian Anda masih tersimpan di halaman ini.'
 
-export default function FormTestimoni({ tahunIni }: { tahunIni: number }) {
+export default function FormTestimoni({
+  tahunIni,
+  listProdi,
+  prodiAwal = '',
+}: {
+  tahunIni: number
+  listProdi: ProdiRingkas[]
+  prodiAwal?: string
+}) {
   const [foto, setFoto] = useState<Blob | null>(null)
   const [pratinjau, setPratinjau] = useState('')
   const [jumlahHuruf, setJumlahHuruf] = useState(0)
@@ -51,9 +60,10 @@ export default function FormTestimoni({ tahunIni }: { tahunIni: number }) {
       tahun_lulus: Number(teks('tahun_lulus')),
       jabatan: teks('jabatan'),
       perusahaan: teks('perusahaan'),
+      prodi_id: teks('prodi_id'),
       isi: teks('isi').replace(/\r\n/g, '\n'),
     }
-    if (!data.nama || !data.jabatan || !data.perusahaan || !data.isi) return setError('Semua isian wajib diisi.')
+    if (!data.nama || !data.jabatan || !data.perusahaan || !data.prodi_id || !data.isi) return setError('Semua isian wajib diisi.')
 
     setProses('kirim')
     setError('')
@@ -122,6 +132,16 @@ export default function FormTestimoni({ tahunIni }: { tahunIni: number }) {
           <label htmlFor="tahun_lulus" className={LABEL}>Tahun lulus</label>
           <input id="tahun_lulus" name="tahun_lulus" type="number" inputMode="numeric" required min={1950} max={tahunIni} className={INPUT} />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="prodi_id" className={LABEL}>Program studi</label>
+        <select id="prodi_id" name="prodi_id" defaultValue={prodiAwal} required className={INPUT}>
+          <option value="" disabled>Pilih program studi</option>
+          {listProdi.map((prodi) => (
+            <option key={prodi.id} value={prodi.id}>{labelProdi(prodi)}</option>
+          ))}
+        </select>
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2">

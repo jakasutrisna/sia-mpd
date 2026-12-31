@@ -1,4 +1,5 @@
 import { createClient } from '@/src/utils/supabase/server'
+import { ambilProdi } from '@/src/utils/prodiServer'
 
 interface MataKuliah {
   id: string | number
@@ -10,10 +11,12 @@ interface MataKuliah {
 export default async function MataKuliahPage() {
   const supabase = await createClient()
 
-  const { data, error } = await supabase
-    .from('mata_kuliah')
-    .select('id, kode, nama, sks')
-    .order('kode', { ascending: true })
+  // Prodi mata kuliah mengikuti kurikulumnya
+  const { aktif } = await ambilProdi()
+  const query = aktif
+    ? supabase.from('mata_kuliah').select('id, kode, nama, sks, kurikulum!inner(prodi_id)').eq('kurikulum.prodi_id', aktif.id)
+    : supabase.from('mata_kuliah').select('id, kode, nama, sks')
+  const { data, error } = await query.order('kode', { ascending: true })
 
   const listMatkul: MataKuliah[] = data || []
 

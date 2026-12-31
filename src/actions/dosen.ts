@@ -12,6 +12,7 @@ export async function addDosen(formData: FormData) {
   const nidn = formData.get('nidn') as string
   const nama = formData.get('nama') as string
   const jenis_kelamin = formData.get('jenis_kelamin') as string
+  const prodi_id = formData.get('prodi_id') as string
   const link_sinta = formData.get('link_sinta') as string
   const link_scholar = formData.get('link_scholar') as string
   const link_pddikti = formData.get('link_pddikti') as string
@@ -37,13 +38,14 @@ export async function addDosen(formData: FormData) {
   }
 
   const { error } = await supabase.from('dosen').insert([
-    { nip, nidn, nama, jenis_kelamin, foto_url, link_sinta, link_scholar, link_pddikti }
+    { nip, nidn, nama, jenis_kelamin, prodi_id, foto_url, link_sinta, link_scholar, link_pddikti }
   ])
 
   if (error) throw new Error(error.message)
 
   revalidatePath('/admin/dosen')
   revalidatePath('/dosen')
+  revalidatePath('/')
 }
 
 export async function updateDosen(formData: FormData) {
@@ -55,6 +57,7 @@ export async function updateDosen(formData: FormData) {
   const nidn = formData.get('nidn') as string
   const nama = formData.get('nama') as string
   const jenis_kelamin = formData.get('jenis_kelamin') as string
+  const prodi_id = formData.get('prodi_id') as string
   const link_sinta = formData.get('link_sinta') as string
   const link_scholar = formData.get('link_scholar') as string
   const link_pddikti = formData.get('link_pddikti') as string
@@ -82,13 +85,14 @@ export async function updateDosen(formData: FormData) {
 
   const { error } = await supabase
     .from('dosen')
-    .update({ nip, nidn, nama, jenis_kelamin, foto_url, link_sinta, link_scholar, link_pddikti })
+    .update({ nip, nidn, nama, jenis_kelamin, prodi_id, foto_url, link_sinta, link_scholar, link_pddikti })
     .eq('id', id)
 
   if (error) throw new Error(error.message)
 
   revalidatePath('/admin/dosen')
   revalidatePath('/dosen')
+  revalidatePath('/')
 }
 
 export async function deleteDosen(id: string) {
@@ -101,6 +105,7 @@ export async function deleteDosen(id: string) {
 
   revalidatePath('/admin/dosen')
   revalidatePath('/dosen')
+  revalidatePath('/')
 }
 
 export async function updateUrutanDosen(perubahan: { id: string; urutan: number }[]) {

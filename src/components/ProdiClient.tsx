@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useBolehUbah } from '@/src/components/PeranProvider'
-import { SEMUA_JENJANG, type Jenjang } from '@/src/utils/prodi'
+import { SEMUA_JENJANG, namaJenjang, type Jenjang } from '@/src/utils/prodi'
 import { addProdi, updateProdi, deleteProdi } from '@/src/actions/prodi'
 
 export interface Prodi {
@@ -11,6 +11,7 @@ export interface Prodi {
   kode: string
   nama: string
   jenjang: Jenjang
+  tingkat_kepuasan: number | null
   fakultas_id: string | null
   kaprodi_id: string | null
   fakultas: { nama: string } | null
@@ -71,7 +72,7 @@ function IsianProdi({
         <select name="jenjang" defaultValue={prodi?.jenjang ?? ''} required className={KELAS_ISIAN}>
           <option value="" disabled>Pilih jenjang</option>
           {SEMUA_JENJANG.map((jenjang) => (
-            <option key={jenjang} value={jenjang}>{jenjang === 'PROFESI' ? 'Profesi' : jenjang}</option>
+            <option key={jenjang} value={jenjang}>{namaJenjang(jenjang)}</option>
           ))}
         </select>
       </Isian>
@@ -90,6 +91,17 @@ function IsianProdi({
             <option key={dosen.id} value={dosen.id}>{dosen.nama}</option>
           ))}
         </select>
+      </Isian>
+      <Isian label="Tingkat Kepuasan, dalam % (opsional)">
+        <input
+          name="tingkat_kepuasan"
+          type="number"
+          min={0}
+          max={100}
+          step="0.01"
+          defaultValue={prodi?.tingkat_kepuasan ?? ''}
+          className={KELAS_ISIAN}
+        />
       </Isian>
     </>
   )
@@ -182,13 +194,14 @@ export default function ProdiClient({
               <th className="p-3 text-black font-bold">Jenjang</th>
               <th className="p-3 text-black font-bold">Fakultas</th>
               <th className="p-3 text-black font-bold">Kaprodi</th>
+              <th className="p-3 text-black font-bold">Kepuasan</th>
               {bolehUbah && <th className="p-3 text-black font-bold text-center w-40">Aksi</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {listProdi.length === 0 ? (
               <tr>
-                <td colSpan={bolehUbah ? 7 : 6} className="p-4 text-center text-gray-500">
+                <td colSpan={bolehUbah ? 8 : 7} className="p-4 text-center text-gray-500">
                   Belum ada data program studi.
                 </td>
               </tr>
@@ -198,10 +211,13 @@ export default function ProdiClient({
                   <td className="p-3 text-center text-black font-medium">{index + 1}</td>
                   <td className="p-3 font-semibold text-black">{item.kode}</td>
                   <td className="p-3 text-black font-medium">{item.nama}</td>
-                  <td className="p-3 text-black">{item.jenjang === 'PROFESI' ? 'Profesi' : item.jenjang}</td>
+                  <td className="p-3 text-black">{namaJenjang(item.jenjang)}</td>
                   <td className="p-3 text-black">{item.fakultas?.nama ?? '-'}</td>
                   <td className="p-3 text-black">
                     {item.kaprodi?.nama ?? <span className="text-gray-500">Belum ditentukan</span>}
+                  </td>
+                  <td className="p-3 text-black">
+                    {item.tingkat_kepuasan === null ? '-' : `${item.tingkat_kepuasan.toLocaleString('id-ID')}%`}
                   </td>
                   {bolehUbah && (
                     <td className="p-3 text-center space-x-2 whitespace-nowrap">

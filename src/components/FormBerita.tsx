@@ -5,7 +5,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/src/utils/supabase/client'
 import { simpanBerita } from '@/src/actions/berita'
+import { SelectProdi } from '@/src/components/ProdiProvider'
 import EditorBerita from '@/src/components/EditorBerita'
+import { UNTUK_SEMUA_PRODI } from '@/src/utils/prodi'
 import { fotoIsi, isiKosong } from '@/src/utils/isiBerita'
 import { BUCKET_GAMBAR, buatPathGambar, gambarSah, rapikanKategori, SYARAT_GAMBAR, urlGambar, type Berita } from '@/src/utils/berita'
 
@@ -149,6 +151,11 @@ export default function FormBerita({
             ))}
           </div>
         </fieldset>
+
+        <label className="block">
+          <span className={LABEL}>Program studi</span>
+          <SelectProdi awal={berita && (berita.prodi_id ?? UNTUK_SEMUA_PRODI)} denganSemua className={INPUT} />
+        </label>
 
         <div>
           <label htmlFor="tanggal_publikasi" className={LABEL}>Tanggal publikasi</label>

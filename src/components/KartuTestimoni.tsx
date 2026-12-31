@@ -3,11 +3,13 @@ import type { Testimoni } from '@/src/utils/testimoni'
 export default function KartuTestimoni({
   testimoni,
   foto,
+  prodi,
   className = 'rounded-xl border border-gray-200 p-5 shadow-sm sm:p-6',
   children,
 }: {
   testimoni: Testimoni
   foto?: string
+  prodi?: React.ReactNode
   className?: string
   children?: React.ReactNode
 }) {
@@ -24,7 +26,7 @@ export default function KartuTestimoni({
         )}
         <div className="min-w-0 wrap-anywhere">
           <h2 className="text-lg font-bold text-slate-900">{testimoni.nama}</h2>
-          <p className="text-sm text-slate-600">Lulusan {testimoni.tahun_lulus}</p>
+          <p className="text-sm text-slate-600">Lulusan {testimoni.tahun_lulus}{prodi && <>, {prodi}</>}</p>
           <p className="text-sm text-slate-600">{testimoni.jabatan} - {testimoni.perusahaan}</p>
         </div>
       </div>
